@@ -248,7 +248,7 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
       <li><i data-ic="check"></i>Yavaşça çekin</li>
       <li><i data-ic="check"></i>Kuleyi devirmeyin</li>
     </ul>
-    <p class="mut" style="font-size:14px;margin:0 0 4px">Çektiğin bloğu kulenin tepesinde parlayan yerlerden birine dokunarak koyarsın; kule uzar. Kıpırdamayan sıkışık bloğu zorlama; gevşek olanı bul. Bloğu parmağınla tutup dışarı doğru sürükle. Kuleyi döndürmek için yanlardaki ok düğmelerini kullan ya da boş alanda sürükle; iki parmakla yakınlaştır.</p>
+    <p class="mut" style="font-size:14px;margin:0 0 4px">Çektiğin bloğu kulenin tepesinde parlayan yerlerden birine dokunarak koyarsın; kule uzar. Kıpırdamayan sıkışık bloğu zorlama; gevşek olanı bul. Bloğa dokun: sarı oklar çekme yönünü gösterir, o yönde sürükle. Kuleyi döndürmek için yanlardaki ok düğmelerini kullan ya da boş alanda sürükle; iki parmakla yakınlaştır.</p>
     <button class="btn or" data-go="menu" style="max-width:240px;margin:8px auto 0">Geri</button>
   </div>
 </section>
@@ -261,7 +261,7 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
   </div>
   <div class="hrow bot">
     <button id="pz" aria-label="Duraklat"><i data-ic="pause"></i></button>
-    <div id="hint"><svg viewBox="0 0 96 30" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h20M6 15l6-6M6 15l6 6M90 15H70M90 15l-6-6M90 15l-6 6"/><path d="M44 16V6a2.5 2.5 0 0 1 5 0v8m0-2a2.5 2.5 0 0 1 5 0v3m0-1a2.5 2.5 0 0 1 5 0v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-6-3l-4-5a2.3 2.3 0 0 1 3.5-3l2.5 3" fill="rgba(255,255,255,.15)"/></svg><span id="hintt">Bloğu tut ve dışarı çek</span></div>
+    <div id="hint"><svg viewBox="0 0 96 30" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h20M6 15l6-6M6 15l6 6M90 15H70M90 15l-6-6M90 15l-6 6"/><path d="M44 16V6a2.5 2.5 0 0 1 5 0v8m0-2a2.5 2.5 0 0 1 5 0v3m0-1a2.5 2.5 0 0 1 5 0v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-6-3l-4-5a2.3 2.3 0 0 1 3.5-3l2.5 3" fill="rgba(255,255,255,.15)"/></svg><span id="hintt">Bloğu tut ve çek</span></div>
     <div class="chip" id="nx"><div><small>Sıradaki:</small><b id="nxn">Oyuncu 2</b></div><div class="av p1" id="nxa"><i data-ic="user"></i></div></div>
   </div>
 </div>
@@ -416,7 +416,7 @@ function build(dk){
  try{const ip=world.integrationParameters;ip.numSolverIterations=10;ip.numInternalPgsIterations=2;ip.contact_natural_frequency=60}catch(e){}
  world.createCollider(RAPIER.ColliderDesc.cuboid(30,.5,30).setTranslation(0,-.5,0).setFriction(.8));
  let seed=Date.now()%100000;const rnd=()=>((seed=(seed*9301+49297)%233280)/233280);
- for(let i=0;i<NL;i++){levels.push([]);const pat=rnd()<D.tight?0:(rnd()<.5?1:2);for(let j=0;j<3;j++){
+ for(let i=0;i<NL;i++){levels.push([]);const pat=rnd()<D.tight?0:(rnd()<.7?1:2);for(let j=0;j<3;j++){
   const loose=pat===1?j!==1:pat===2?j===1:false, h=H;
   const off=(j-1)*(W+GAP),odd=i%2===1,y=i*H+h/2;
   addBlock(odd?V(off,y,0):V(0,y,off),rot(odd),h,i,D.fr,MATS[Math.floor(rnd()*MATS.length)]).slip=loose?D.sl:D.st}}
@@ -448,7 +448,7 @@ function updHud(){
  $('#nx').style.visibility=two?'visible':'hidden';$('#nxn').textContent='Oyuncu '+(2-cur);$('#nxa').className='av p'+(1-cur);
  if(S.turn){const s=Math.max(0,Math.ceil(timeLeft));$('#hlab').style.display='block';$('#htime').textContent=mmss(s);$('#tm').classList.toggle('warn',s<=10)}
  else{$('#hlab').style.display='none';$('#htime').textContent=mmss(gameTime);$('#tm').classList.remove('warn')}
- $('#hintt').textContent=state==='place'?'Bloğu koyacağın yere dokun':state==='carry'?'Blok taşınıyor…':state==='settle'?'Kule duruluyor…':(drag&&drag.stuck>.25?'Sıkışık blok! Zorlama':drag&&sel?'Şimdi dışarı çek':'Bloğu tut ve dışarı çek');
+ $('#hintt').textContent=state==='place'?'Bloğu koyacağın yere dokun':state==='carry'?'Blok taşınıyor…':state==='settle'?'Kule duruluyor…':(drag&&drag.stuck>.25?'Sıkışık blok! Zorlama':sel?'Ok yönünde sürükle':'Bloğu tut ve çek');
 }
 function showHand(first){state='handoff';
  $('#hn0').classList.toggle('cur',cur===0);$('#hn1').classList.toggle('cur',cur===1);
@@ -519,10 +519,10 @@ function pickGhost(x,y,near){if(!ghosts.length)return null;ndc.set(x/innerWidth*
 // ---------- drag drive ----------
 function stepDrag(){const d=drag,b=d.b,body=b.body;
  const t=body.translation(),cur_=(t.x-d.start.x)*d.ax.x+(t.z-d.start.z)*d.ax.z;
- if(Math.abs(cur_)>2.6){startCarry(b,V(d.ax.x*Math.sign(cur_),0,d.ax.z*Math.sign(cur_)));return}
+ if(Math.abs(cur_)>1.9){startCarry(b,V(d.ax.x*Math.sign(cur_),0,d.ax.z*Math.sign(cur_)));return}
  const v=body.linvel(),vAx=v.x*d.ax.x+v.z*d.ax.z,m=body.mass();
  const want=Math.max(-4,Math.min(4,(d.target-cur_)*10));
- d.stuck=(Math.abs(d.target-cur_)>.5&&Math.abs(vAx)<.3)?(d.stuck||0)+STEP:0;if(d.stuck>.25&&!d.warned){d.warned=1;vib(30)}
+ d.stuck=(Math.abs(d.target-cur_)>.5&&Math.abs(vAx)<.3)?(d.stuck||0)+STEP:0;if(d.stuck>.35&&!d.warned){d.warned=1;vib([30,40,30]);toast('Bu blok sıkışık, başka blok dene')}
  const lim=(b.slip<.15?4.2:FORCE)*-G*STEP;let dv=Math.max(-lim,Math.min(lim,want-vAx));
  const px=-d.ax.z,pz=d.ax.x,vp=v.x*px+v.z*pz;const dp=Math.max(-lim,Math.min(lim,-vp));
  body.applyImpulse({x:(d.ax.x*dv+px*dp)*m,y:0,z:(d.ax.z*dv+pz*dp)*m},true)}
@@ -538,6 +538,10 @@ function maxMotion(){let m=0;for(const b of blocks){const v=b.body.linvel(),w=b.
 
 // ---------- selection & input ----------
 let sel=null;
+const arrows=[1,-1].map(()=>{const a=new THREE.ArrowHelper(V(1,0,0),V(),1.1,0xffd27a,.42,.36);a.traverse(o=>{if(o.material){o.material.depthTest=false;o.material.transparent=true;o.material.opacity=.95}o.renderOrder=10});a.visible=false;scene.add(a);return a});
+function updArrows(){const on=!!(sel&&screen==='game'&&state==='play');for(const a of arrows)a.visible=on;if(!on)return;
+ const t=sel.body.translation(),r=sel.body.rotation(),ax=V(1,0,0).applyQuaternion(tq.set(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
+ arrows.forEach((a,i)=>{const d=ax.clone().multiplyScalar(i?-1:1);a.position.set(t.x,t.y,t.z).addScaledVector(d,L/2+.15);a.setDirection(d)})}
 function setSel(b){if(sel){sel.mesh.material.emissive.setHex(0);try{sel.body.lockRotations(false,true);sel.col.setFriction(sel.fr)}catch(e){}}sel=b;if(b)b.mesh.material.emissive.setHex(0x6a3a00)}
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function pick(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);const h=ray.intersectObjects(blocks.map(b=>b.mesh),false);return h.length?h[0].object.userData.b:null}
@@ -552,17 +556,15 @@ canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointer
     const ax=V(1,0,0).applyQuaternion(tq.set(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
     const start=V(t.x,t.y,t.z),s0=scr(start),s1=scr(start.clone().add(ax)),dir=s1.sub(s0);
     const fwd=V(0,0,0);cam.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
-    drag={b,id:e.pointerId,start,ax,dir,len:dir.length(),x0:e.clientX,y0:e.clientY,target:0,armed:false,t0:performance.now(),sg:Math.sign(ax.dot(fwd))||1};const d0=drag;setTimeout(()=>{if(drag===d0&&!d0.armed){setSel(d0.b);vib(15);knock(900,.03,.12);updHud()}},HOLD);return}}}
+    drag={b,id:e.pointerId,start,ax,dir,len:dir.length(),x0:e.clientX,y0:e.clientY,target:0,armed:false,t0:performance.now(),sg:Math.sign(ax.dot(fwd))||1};setSel(b);vib(15);knock(900,.03,.12);updHud();return}}}
  camDrag={id:e.pointerId,x:e.clientX,y:e.clientY}});
 canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);R=clampR(pinch.R*pinch.d/Math.max(d,1));camT.y=clampY(pinch.ty+((a.y+b.y)/2-pinch.y)*.02);return}
  if(drag&&drag.id===e.pointerId){const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
-  if(!drag.armed){const dist=Math.hypot(dx,dy);if(dist<8)return;
-   const held=performance.now()-drag.t0>=HOLD,along=drag.len>28?Math.abs(dx*drag.dir.x+dy*drag.dir.y)/(drag.len*dist)>.55:Math.abs(dy)>Math.abs(dx)*.8;
-   if(!held&&!along){drag=null;setSel(null);camDrag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
-   const b=drag.b;drag.armed=true;setSel(b);b.body.wakeUp();b.body.lockRotations(true,true);b.col.setFriction(b.slip)}
+  if(!drag.armed){const dist=Math.hypot(dx,dy);if(dist<4)return;
+   const b=drag.b;drag.armed=true;b.body.wakeUp();b.body.lockRotations(true,true);b.col.setFriction(b.slip)}
   drag.target=drag.len>28?(dx*drag.dir.x+dy*drag.dir.y)/(drag.len*drag.len):(-dy/55)*drag.sg;
-  drag.target=Math.max(-3.4,Math.min(3.4,drag.target));return}
+  drag.target=Math.max(-3.4,Math.min(3.4,drag.target*1.6));return}
  if(camDrag&&camDrag.id===e.pointerId){theta-=(e.clientX-camDrag.x)*.009;camT.y=clampY(camT.y+(e.clientY-camDrag.y)*.025);camDrag.x=e.clientX;camDrag.y=e.clientY}});
 let tap=null;
 function up(e){if(tap&&tap.id===e.pointerId){if(state==='place'&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<12){const g=pickGhost(e.clientX,e.clientY,true);if(g!=null)placeAt(g)}tap=null}ptrs.delete(e.pointerId);if(drag&&drag.id===e.pointerId){drag=null;setSel(null)}if(camDrag&&camDrag.id===e.pointerId)camDrag=null;if(ptrs.size<2)pinch=null}
@@ -587,7 +589,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   else if(state==='over'){overT+=dt;if(overT>2.6&&screen==='game'){showResult()}}
  }
  if(!live||state==='handoff'){theta+=dt*.25}else if(rotDir)theta+=rotDir*dt*1.6
- placeCam();renderer.render(scene,cam)}
+ updArrows();placeCam();renderer.render(scene,cam)}
 
 // ---------- UI wiring ----------
 for(const b of $$('[data-go]'))b.addEventListener('click',()=>{audio();knock(800,.03,.15);const g=b.dataset.go;if(g==='settings')setBack=screen;if(g==='menu')toMenu();else show(g)});
