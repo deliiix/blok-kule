@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Blok Kule</title>
+<meta name="claude:search" content="Blok Kule, telefonda oynanan 3D fizikli bir blok kulesi oyunu. Oyuncu ahşap kuleden parmağıyla blok itip çeker, blok tepeye yerleşir; kuleyi deviren kaybeder. Tek oyunculu üç zorluk seviyesi, aynı telefonda iki kişilik mod, skor tablosu, ayarlar, müzik ve nasıl oynanır ekranı var. Sıcak bir oda arka planında ahşap tonlarında, turuncu düğmeli, dengede durma ve blok çekme türünde bir beceri oyunu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#fff4e6;--mut:#b9c2d6;--or:#ff8a1f;--gold:#ffcf3f;--navy:#1b2540;--navy2:#0f1628}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#1b100a;color:var(--ink);font:16px/1.4 'Baloo 2',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);background:radial-gradient(ellipse at 50% 35%,rgba(50,28,14,.55),rgba(16,9,5,.9));overflow-y:auto;touch-action:pan-y}
+.scr.on{display:flex}
+.scr.clear{background:linear-gradient(rgba(16,9,5,.5),rgba(16,9,5,0) 38%,rgba(16,9,5,0) 62%,rgba(16,9,5,.8));justify-content:space-between}
+.brand{display:flex;flex-direction:column;align-items:center}
+.crown{width:84px;height:56px;margin-bottom:-14px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));position:relative;z-index:1}
+.logo{font-weight:800;font-size:clamp(54px,18vw,80px);line-height:.92;text-align:center;background:linear-gradient(#ffe7b5,#f2ad5d 55%,#c8732c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a2f12) drop-shadow(0 4px 0 #3b1d0a) drop-shadow(0 10px 14px rgba(0,0,0,.5));margin:0}
+.tag{font-weight:800;font-size:20px;color:#fff1dc;text-align:center;margin:2px 0 0;text-shadow:0 2px 6px #000;transform:rotate(-3deg)}
+.panel{width:100%;max-width:400px;background:linear-gradient(var(--navy),var(--navy2));border:2px solid #34446a;border-radius:24px;padding:16px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.head h2{margin:0;font-size:24px;flex:1}
+.bar{display:flex;justify-content:space-between;width:100%;max-width:400px;gap:8px}
+.ib{width:46px;height:46px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.ib.gd{color:var(--gold)}
+.ib svg{width:26px;height:26px}
+.btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;border:0;border-radius:16px;font:700 20px 'Baloo 2',system-ui,sans-serif;color:#fff;padding:6px 18px;margin:9px 0;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.25),0 5px 12px rgba(0,0,0,.3);cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.btn.l{justify-content:flex-start}
+.btn svg{width:26px;height:26px;flex:none}
+.btn:active{transform:translateY(2px)}
+.btn:focus-visible,.ib:focus-visible,.row button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:default}
+.or{background:linear-gradient(#ffa64e,#ee6c0c)}.bl{background:linear-gradient(#4aa6ff,#1f6fd6)}.pu{background:linear-gradient(#a07aff,#6a3fe0)}.gr{background:linear-gradient(#52cc6e,#21913f)}.gy{background:linear-gradient(#6f7888,#4a5262)}
+.big{max-width:300px;min-height:64px;font-size:30px}
+.link{background:none;border:0;color:#ffe9cc;font:700 17px 'Baloo 2',sans-serif;text-decoration:underline;padding:10px;cursor:pointer}
+.c{text-align:center}.mut{color:var(--mut)}
+.diff{margin:7px 0}
+.diff.sel{outline:3px solid #fff;outline-offset:2px}
+.stars{color:var(--gold);letter-spacing:1px;min-width:52px;text-align:left}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tile{flex-direction:column;min-height:136px;font-size:17px;line-height:1.15;margin:0}
+.tile svg{width:46px;height:46px}
+.vs{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0 6px}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none;border:3px solid rgba(255,255,255,.9);overflow:hidden}
+.av svg{width:78%;height:78%;margin-top:18%}
+.vs .av{width:84px;height:84px}
+.p0{background:linear-gradient(#4aa6ff,#1f6fd6)}.p1{background:linear-gradient(#ff7aa2,#d63d73)}
+.pn{font-weight:700}.pn.cur{color:var(--or)}
+.box{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:8px 10px;text-align:center;margin:10px auto;max-width:220px}
+.box b{display:flex;align-items:center;justify-content:center;gap:8px;font-size:42px;line-height:1.1}
+.box b svg{width:34px;height:34px;color:var(--gold)}
+.row{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid rgba(255,255,255,.08)}
+.row>svg{width:24px;height:24px;flex:none}
+.row span{flex:1}
+.row .val{background:none;border:0;color:#fff;font:700 16px 'Baloo 2',sans-serif;display:flex;align-items:center;gap:4px;cursor:pointer;min-height:44px;padding:0 4px}
+.row input{width:120px;background:rgba(0,0,0,.3);border:1px solid #34446a;border-radius:10px;color:#fff;font:600 16px 'Baloo 2',sans-serif;padding:6px 10px;text-align:right}
+.sw{width:56px;height:32px;border-radius:16px;border:0;background:#4a5262;position:relative;cursor:pointer;flex:none}
+.sw::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:#2fbf55}.sw.on::after{left:28px}
+.seg{display:flex;background:rgba(0,0,0,.3);border-radius:12px;padding:3px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:none;color:#fff;font:700 16px 'Baloo 2',sans-serif;cursor:pointer;padding:0 8px;white-space:nowrap}
+.seg button.on{background:linear-gradient(#ffa64e,#ee6c0c)}
+ol.sc{list-style:none;margin:8px 0;padding:0}
+ol.sc li{display:flex;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;font-weight:700;font-size:19px}
+ol.sc li:nth-child(odd){background:rgba(255,255,255,.05)}
+ol.sc li.me{background:linear-gradient(#ffa64e,#ee6c0c)}
+ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.sc li small{font-weight:500;font-size:13px;opacity:.8;margin-left:6px}
+.empty{padding:28px 10px;text-align:center;color:var(--mut)}
+.checks{margin:6px 0 10px;padding:0;list-style:none}
+.checks li{display:flex;gap:10px;padding:6px 0;align-items:center;font-size:18px;font-weight:700}
+.checks svg{width:22px;height:22px;color:#fff;flex:none}
+.illu{display:block;width:100%;max-width:260px;height:auto;margin:0 auto}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#hud.on{display:block}
+.hrow{position:absolute;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 12px}
+.top{top:calc(env(safe-area-inset-top) + 10px)}.bot{bottom:calc(env(safe-area-inset-bottom) + 12px);align-items:flex-end}
+.chip{background:rgba(12,17,30,.8);border-radius:16px;padding:6px 12px;display:flex;align-items:center;gap:10px;pointer-events:auto}
+.chip small{display:block;font-size:13px;color:var(--mut);line-height:1}
+.chip strong{display:block;font-size:26px;line-height:1.05}
+#tm strong{font-size:32px;font-variant-numeric:tabular-nums}
+#tm.warn strong{color:#ff5a4a}
+#pz{width:54px;height:54px;border-radius:50%;background:rgba(12,17,30,.8);border:0;color:#fff;display:grid;place-items:center;pointer-events:auto;cursor:pointer;flex:none}
+#pz svg{width:24px;height:24px}
+#hint{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:14px;text-align:center;background:rgba(12,17,30,.72);border-radius:16px;padding:6px 12px}
+#hint svg{width:96px;height:30px}
+#nx{font-size:14px;padding:6px 8px 6px 12px}
+#nx .av{width:36px;height:36px;border-width:2px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 78px);transform:translateX(-50%);background:rgba(12,17,30,.9);border-radius:14px;padding:8px 16px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:90vw}
+#toast.on{opacity:1}
+.cup{width:150px;height:130px;display:block;margin:-8px auto 0;filter:drop-shadow(0 6px 18px rgba(255,170,40,.55))}
+#result{position:relative;overflow:hidden}
+#result h1{margin:0;font-size:clamp(40px,12vw,54px);line-height:1;background:linear-gradient(#fff3a6,#ffc12e 60%,#e88a12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #7a3c0a)}
+#fw{position:absolute;inset:0;pointer-events:none}
+.burst{position:absolute;width:0;height:0}
+.burst i{position:absolute;width:5px;height:5px;border-radius:50%;left:-2px;top:-2px;opacity:0;animation:fw 1.6s ease-out infinite}
+@keyframes fw{0%{transform:rotate(var(--a)) translateX(0);opacity:1}70%{opacity:1}100%{transform:rotate(var(--a)) translateX(46px);opacity:0}}
+.globe{width:130px;height:130px;margin:6px auto;display:block;color:#5fb6ff;filter:drop-shadow(0 0 18px rgba(80,170,255,.6))}
+.globe .spin{transform-origin:50% 50%;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<section class="scr on" id="s-load"><div class="brand"><p class="logo">Blok<br>Kule</p></div><p class="tag" id="lmsg">Yükleniyor…</p></section>
+
+<!-- 1. Splash -->
+<section class="scr clear" id="s-splash">
+  <div class="brand"><i data-ic="crown" class="crown"></i><p class="logo">Blok<br>Kule</p><p class="tag">Kuleyi Dengele,<br>Zaferi Yakala!</p></div>
+  <div class="c" style="width:100%;display:flex;flex-direction:column;align-items:center">
+    <button class="btn or big" data-go="menu">Başla</button>
+    <button class="link" data-go="settings">Ayarlar</button>
+  </div>
+</section>
+
+<!-- 2. Ana Menü -->
+<section class="scr" id="s-menu">
+  <div class="bar"><button class="ib" data-go="help" aria-label="Nasıl oynanır"><i data-ic="help"></i></button><span style="flex:1"></span><button class="ib gd" data-go="scores" aria-label="Skorlar"><i data-ic="trophy"></i></button><button class="ib" data-go="settings" aria-label="Ayarlar"><i data-ic="gear"></i></button></div>
+  <div class="panel">
+    <button class="btn or l" data-go="single"><i data-ic="play"></i>Tek Oyuncu</button>
+    <button class="btn bl l" data-go="multi"><i data-ic="users"></i>Çok Oyunculu</button>
+    <button class="btn pu l" data-go="online"><i data-ic="globe"></i>Online Oyun</button>
+    <button class="btn gr l" data-go="scores"><i data-ic="bars"></i>Skorlar</button>
+    <button class="btn gy l" data-go="settings"><i data-ic="gear"></i>Ayarlar</button>
+  </div>
+</section>
+
+<!-- 3. Tek Oyuncu -->
+<section class="scr" id="s-single">
+  <div class="panel">
+    <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2>Tek Oyuncu</h2></div>
+    <i data-ic="cup" class="cup" style="width:96px;height:84px"></i>
+    <p class="c" style="margin:4px 0 8px;font-weight:700">Kendi rekorunu kır!<br>Kaç blok çekebileceğini gör.</p>
+    <button class="btn gr diff" data-d="kolay"><span class="stars">★</span>Kolay</button>
+    <button class="btn bl diff sel" data-d="orta"><span class="stars">★★</span>Orta</button>
+    <button class="btn pu diff" data-d="zor"><span class="stars">★★★</span>Zor</button>
+    <p class="c mut" id="dinfo" style="margin:2px 0;font-size:14px"></p>
+    <button class="btn or" id="b-start1">Başla</button>
+  </div>
+</section>
+
+<!-- 4. Çok Oyuncu -->
+<section class="scr" id="s-multi">
+  <div class="panel">
+    <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2>Çok Oyunculu</h2></div>
+    <div class="tiles">
+      <button class="btn bl tile" id="b-start2"><i data-ic="users"></i>Aynı Telefonda Oyna</button>
+      <button class="btn gr tile" data-go="online"><i data-ic="globe"></i>Arkadaşınla Online Oyna</button>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Aynı telefonda -->
+<section class="scr" id="s-hand">
+  <div class="panel c">
+    <h2 style="font-size:38px;margin:2px 0">Sıra Sende!</h2>
+    <div class="vs"><div class="av p0"><i data-ic="user"></i></div><b class="mut" style="font-size:20px">vs</b><div class="av p1"><i data-ic="user"></i></div></div>
+    <p style="margin:0;font-size:19px"><span class="pn" id="hn0">Oyuncu 1</span> <span class="mut">vs</span> <span class="pn" id="hn1">Oyuncu 2</span></p>
+    <p class="mut" id="hsc" style="margin:2px 0"></p>
+    <p style="margin:4px 0" id="hmsg"></p>
+    <button class="btn or" id="b-cont" style="max-width:240px;margin:8px auto 0">Devam Et</button>
+  </div>
+</section>
+
+<!-- 11. Online -->
+<section class="scr" id="s-online">
+  <div class="panel c">
+    <h2 style="font-size:22px;margin:0">Online Oyun</h2>
+    <svg class="globe" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3"><circle cx="50" cy="50" r="34"/><g class="spin"><ellipse cx="50" cy="50" rx="14" ry="34"/><path d="M16 50h68M22 32h56M22 68h56"/></g></svg>
+    <h3 style="font-size:26px;margin:0">Rakip arama yakında</h3>
+    <p class="mut" style="margin:4px 0 10px">Online eşleştirme sunucusu bir sonraki aşamada açılacak. Şimdilik aynı telefonda iki kişi oynayabilirsin.</p>
+    <button class="btn gy" data-go="menu" style="max-width:220px;margin:0 auto">İptal</button>
+  </div>
+</section>
+
+<section class="scr" id="s-pause">
+  <div class="panel">
+    <h2 class="c" style="margin:0 0 6px;font-size:28px">Duraklatıldı</h2>
+    <button class="btn or" id="b-resume"><i data-ic="play"></i>Devam Et</button>
+    <button class="btn bl" id="b-restart"><i data-ic="retry"></i>Yeniden Başla</button>
+    <button class="btn gy" id="b-quit"><i data-ic="home"></i>Ana Menü</button>
+  </div>
+</section>
+
+<!-- 7. Oyun Sonucu -->
+<section class="scr" id="s-result">
+  <div class="panel c" id="result">
+    <div id="fw"></div>
+    <i data-ic="cup" class="cup"></i>
+    <h1 id="rt">Kazandın!</h1>
+    <p id="rs" style="font-size:22px;font-weight:700;margin:4px 0 0">Tebrikler!</p>
+    <div class="box"><span id="rl">Toplam Skor</span><b><i data-ic="star"></i><span id="rv">0</span></b><span class="mut" id="rr" style="font-size:14px"></span></div>
+    <button class="btn or" id="b-again"><i data-ic="retry"></i>Tekrar Oyna</button>
+    <button class="btn gy" data-go="menu"><i data-ic="home"></i>Ana Menü</button>
+  </div>
+</section>
+
+<!-- 8. Ayarlar -->
+<section class="scr" id="s-settings">
+  <div class="panel">
+    <div class="head"><button class="ib" id="b-setback" aria-label="Geri"><i data-ic="back"></i></button><h2>Ayarlar</h2></div>
+    <div class="row"><i data-ic="vol"></i><span>Ses Efektleri</span><button class="sw" id="t-sound" aria-label="Ses efektleri"></button></div>
+    <div class="row"><i data-ic="note"></i><span>Müzik</span><button class="sw" id="t-music" aria-label="Müzik"></button></div>
+    <div class="row"><i data-ic="phone"></i><span>Titreşim</span><button class="sw" id="t-vib" aria-label="Titreşim"></button></div>
+    <div class="row"><i data-ic="globe"></i><span>Dil</span><button class="val" id="t-lang">Türkçe <i data-ic="chev"></i></button></div>
+    <div class="row"><i data-ic="screen"></i><span>Grafik Kalitesi</span><button class="val" id="t-q">Yüksek <i data-ic="chev"></i></button></div>
+    <div class="row"><i data-ic="clock"></i><span>Sıra Süresi</span><button class="val" id="t-t">Yok <i data-ic="chev"></i></button></div>
+    <div class="row" style="border:0"><i data-ic="user"></i><span>Oyuncu Adı</span><input id="t-name" maxlength="12" aria-label="Oyuncu adı"></div>
+    <button class="btn gy" id="b-setok" style="max-width:240px;margin:12px auto 0"><i data-ic="home"></i>Ana Menü</button>
+  </div>
+</section>
+
+<!-- 9. Skorlar -->
+<section class="scr" id="s-scores">
+  <div class="panel">
+    <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2>En Yüksek Skorlar</h2></div>
+    <div class="seg" id="sc-tab"><button data-t="g" class="on">Genel</button><button data-t="f">Arkadaşlar</button></div>
+    <ol class="sc" id="sc-list"></ol>
+    <button class="btn gy" data-go="menu" style="max-width:240px;margin:6px auto 0"><i data-ic="home"></i>Ana Menü</button>
+  </div>
+</section>
+
+<!-- 12. Yardım -->
+<section class="scr" id="s-help">
+  <div class="panel">
+    <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2>Nasıl Oynanır?</h2></div>
+    <svg class="illu" viewBox="0 0 260 170" aria-hidden="true">
+      <defs><linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c58c"/><stop offset="1" stop-color="#cf9558"/></linearGradient><linearGradient id="we" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3ad6c"/><stop offset="1" stop-color="#b97a3d"/></linearGradient></defs>
+      <g stroke="#7a4a20" stroke-width="1.5">
+        <rect x="40" y="130" width="120" height="24" rx="2" fill="url(#wd)"/>
+        <rect x="40" y="106" width="38" height="24" rx="2" fill="url(#we)"/><rect x="81" y="106" width="38" height="24" rx="2" fill="url(#we)"/><rect x="122" y="106" width="38" height="24" rx="2" fill="url(#we)"/>
+        <rect x="40" y="82" width="120" height="24" rx="2" fill="url(#wd)"/>
+        <rect x="40" y="58" width="38" height="24" rx="2" fill="url(#we)"/><rect x="122" y="58" width="38" height="24" rx="2" fill="url(#we)"/>
+        <rect x="40" y="34" width="120" height="24" rx="2" fill="url(#wd)"/>
+        <rect x="40" y="10" width="38" height="24" rx="2" fill="url(#we)"/><rect x="81" y="10" width="38" height="24" rx="2" fill="url(#we)"/><rect x="122" y="10" width="38" height="24" rx="2" fill="url(#we)"/>
+        <path d="M119 58h56v24h-56z" fill="url(#wd)"/><path d="M175 58l8-6v24l-8 6z" fill="#b97a3d"/>
+      </g>
+      <path d="M186 64c6-3 14-3 20 0l22 8c6 2 9 8 6 13l-8 14c-3 5-9 7-14 5l-26-10c-4-2-6-6-5-10" fill="#f3c7a0" stroke="#a7684a" stroke-width="2"/>
+      <path d="M181 66c6 0 12 1 16 4M180 76c6 0 12 1 16 3" stroke="#a7684a" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+    <ul class="checks">
+      <li><i data-ic="check"></i>Bir bloğa basılı tutun</li>
+      <li><i data-ic="check"></i>Yavaşça çekin</li>
+      <li><i data-ic="check"></i>Kuleyi devirmeyin</li>
+    </ul>
+    <p class="mut" style="font-size:14px;margin:0 0 4px">Çektiğin bloğu kulenin tepesinde parlayan yerlerden birine dokunarak koyarsın; kule uzar. Kıpırdamayan sıkışık bloğu zorlama; gevşek olanı bul. Hızlı sürükleyince kule döner, bloğa önce basılı tutarsan blok çekilir; iki parmakla yakınlaştır.</p>
+    <button class="btn or" data-go="menu" style="max-width:240px;margin:8px auto 0">Geri</button>
+  </div>
+</section>
+
+<!-- 5/6. Oyun ekranı -->
+<div id="hud">
+  <div class="hrow top">
+    <div class="chip"><div class="av p0" id="hav"><i data-ic="user"></i></div><div><small id="hname">Sen</small><strong id="hscore">0</strong></div></div>
+    <div class="chip" id="tm"><div><small id="hlab" style="display:none">Süre</small><strong id="htime">00:00</strong></div></div>
+  </div>
+  <div class="hrow bot">
+    <button id="pz" aria-label="Duraklat"><i data-ic="pause"></i></button>
+    <div id="hint"><svg viewBox="0 0 96 30" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h20M6 15l6-6M6 15l6 6M90 15H70M90 15l-6-6M90 15l-6 6"/><path d="M44 16V6a2.5 2.5 0 0 1 5 0v8m0-2a2.5 2.5 0 0 1 5 0v3m0-1a2.5 2.5 0 0 1 5 0v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-6-3l-4-5a2.3 2.3 0 0 1 3.5-3l2.5 3" fill="rgba(255,255,255,.15)"/></svg><span id="hintt">Bloğa basılı tut, çek</span></div>
+    <div class="chip" id="nx"><div><small>Sıradaki:</small><b id="nxn">Oyuncu 2</b></div><div class="av p1" id="nxa"><i data-ic="user"></i></div></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import RAPIER from 'rapier';
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+
+// ---------- icons ----------
+const IC={
+ play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
+ users:'<circle cx="9" cy="8" r="3.5" fill="currentColor"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6z" fill="currentColor"/><circle cx="17" cy="9" r="2.5" fill="currentColor"/><path d="M17 14c3 0 5 2 5 5h-4" fill="currentColor"/>',
+ user:'<circle cx="12" cy="8" r="4.5" fill="currentColor" stroke="none"/><path d="M3 23c0-6 4-9 9-9s9 3 9 9z" fill="currentColor" stroke="none"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18"/>',
+ trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/>',
+ bars:'<path d="M5 20v-6M12 20V6M19 20v-10" stroke-width="4"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5l1.6 2.6 3-.6.9 2.9 2.8 1.3-.8 2.9 1.9 2.4-2.4 1.9.4 3-3 .6-1.3 2.8-2.9-.9L12 21.5l-1.6-2.6-3 .6-.9-2.9-2.8-1.3.8-2.9-1.9-2.4 2.4-1.9-.4-3 3-.6L9.1 2.6l2.9.9z"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5V14"/><circle cx="12" cy="17" r=".8" fill="currentColor"/>',
+ pause:'<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>',
+ home:'<path d="M3 11l9-8 9 8h-3v9h-4v-6h-4v6H6v-9z" fill="currentColor"/>',
+ retry:'<path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5" stroke-width="3"/>',
+ back:'<path d="M15 5l-7 7 7 7" stroke-width="3"/>',
+ chev:'<path d="M9 6l6 6-6 6" stroke-width="3"/>',
+ check:'<path d="M4 12l5 5L20 6" stroke-width="3"/>',
+ star:'<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="currentColor" stroke="none"/>',
+ vol:'<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+ note:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/>',
+ phone:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>',
+ screen:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ crown:'<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset="1" stop-color="#e8a218"/></linearGradient></defs><path d="M2 18l2-12 5 5 3-8 3 8 5-5 2 12z" fill="url(#cg)" stroke="#8a4f0a" stroke-width="1.2"/><rect x="2" y="18" width="20" height="3" rx="1" fill="url(#cg)" stroke="#8a4f0a" stroke-width="1.2"/><circle cx="12" cy="3" r="1.4" fill="#ff4d6d" stroke="none"/><circle cx="4" cy="6" r="1.2" fill="#ff4d6d" stroke="none"/><circle cx="20" cy="6" r="1.2" fill="#ff4d6d" stroke="none"/>',
+ cup:'<defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#ffc52e"/><stop offset="1" stop-color="#d7800f"/></linearGradient></defs><g stroke="none"><g fill="#e8a218">'+
+  [0,1,2,3,4,5].map(i=>{const d=115+i*25,a=d*Math.PI/180,x=12+10.5*Math.cos(a),y=10.5+8.5*Math.sin(a),f=n=>n.toFixed(2);return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="1" ry="2.3" transform="rotate(${d} ${f(x)} ${f(y)})"/><ellipse cx="${f(24-x)}" cy="${f(y)}" rx="1" ry="2.3" transform="rotate(${180-d} ${f(24-x)} ${f(y)})"/>`}).join('')+
+  '</g><path d="M7 3h10v5.5a5 5 0 0 1-10 0z" fill="url(#tg)"/><path d="M7 4.5H5a2.5 2.5 0 0 0 2.4 3.8M17 4.5h2a2.5 2.5 0 0 1-2.4 3.8" fill="none" stroke="#ffc52e" stroke-width="1.3"/><rect x="11" y="13" width="2" height="3" fill="#e8a218"/><rect x="8.5" y="16" width="7" height="2.4" rx=".6" fill="url(#tg)"/><path d="M9.5 4.5v4" stroke="#fff8d0" stroke-width=".8" opacity=".8"/></g>'
+};
+let icN=0;for(const el of $$('[data-ic]')){const k=++icN;el.outerHTML=`<svg class="${el.className}" style="${el.getAttribute('style')||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[el.dataset.ic].replace(/id="(\w+)"/g,`id="$1${k}"`).replace(/url\(#(\w+)\)/g,`url(#$1${k})`)}</svg>`}
+
+// ---------- storage / settings ----------
+const store={get(k,d){try{const v=localStorage.getItem('bk_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bk_'+k,JSON.stringify(v))}catch(e){}}};
+const S=Object.assign({sound:true,music:true,vib:true,hq:true,turn:0,name:'Sen'},store.get('set',{}));
+const save=()=>store.set('set',S);
+const DIFF={
+ kolay:{name:'Kolay',fr:0.65,tight:0,sl:.04,st:.2,info:'Her sırada gevşek blok var'},
+ orta:{name:'Orta',fr:0.6,tight:.2,sl:.06,st:.25,info:'Bazı sıralar tamamen sıkı'},
+ zor:{name:'Zor',fr:0.55,tight:.4,sl:.08,st:.32,info:'Çok sıkı sıra, daha kaygan'}
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- screens ----------
+let screen='load', setBack='splash';
+function show(id){for(const s of $$('.scr'))s.classList.toggle('on',s.id==='s-'+id);screen=id;
+ $('#hud').classList.toggle('on',id==='game');
+ if(id==='scores')renderScores();
+ if(id==='settings')renderSettings();
+}
+const toastEl=$('#toast');let toastT;
+function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600)}
+
+// ---------- audio ----------
+let ac=null;
+function ctx(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}return ac}
+function audio(){const a=ctx();music(S.music);return S.sound?a:null}
+function knock(f=520,dur=.08,vol=.35){if(!S.sound)return;const a=ctx();if(!a)return;const t=a.currentTime;
+ const len=Math.floor(a.sampleRate*dur),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+ const src=a.createBufferSource();src.buffer=buf;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=3;
+ const g=a.createGain();g.gain.value=vol;src.connect(bp).connect(g).connect(a.destination);src.start(t)}
+function crash(){for(let i=0;i<9;i++)setTimeout(()=>knock(250+Math.random()*500,.12,.4),i*70+Math.random()*60)}
+function vib(p){if(S.vib&&navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}}
+// soft procedural background music (Am - F - C - G)
+let mus=null;
+const CH=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],hz=n=>440*Math.pow(2,(n-69)/12);
+function music(on){const a=ac;if(!a)return;
+ if(on&&!mus){const g=a.createGain();g.gain.value=0;g.connect(a.destination);g.gain.linearRampToValueAtTime(.05,a.currentTime+2);
+  mus={g,next:a.currentTime+.1,step:0,id:setInterval(()=>{while(mus&&mus.next<a.currentTime+.6){const t=mus.next,c=CH[Math.floor(mus.step/8)%4],s=mus.step%8;
+   if(s===0)for(const n of c)tone(hz(n-12),t,3.6,.35,'triangle');
+   tone(hz(c[[0,1,2,1,0,2,1,2][s]]+12),t,.5,.18,'sine');
+   mus.next+=.45;mus.step++}},200)}}
+ else if(!on&&mus){const m=mus;mus=null;clearInterval(m.id);m.g.gain.linearRampToValueAtTime(0,a.currentTime+.5);setTimeout(()=>m.g.disconnect(),700)}}
+function tone(f,t,d,v,type){const a=ac,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(mus.g);o.start(t);o.stop(t+d+.05)}
+
+// ---------- three ----------
+const canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+// cozy room backdrop, painted once and softly blurred
+{const W0=720,H0=1280,c=document.createElement('canvas');c.width=W0;c.height=H0;const g=c.getContext('2d');
+ let gr=g.createLinearGradient(0,0,0,H0);gr.addColorStop(0,'#3a2416');gr.addColorStop(.6,'#5b3a22');gr.addColorStop(1,'#2a180c');g.fillStyle=gr;g.fillRect(0,0,W0,H0);
+ g.fillStyle='rgba(0,0,0,.12)';for(let x=0;x<W0;x+=60)g.fillRect(x,0,2,H0*.72); // wall panels
+ // window
+ g.fillStyle='#2b1a0f';g.fillRect(430,170,250,420);gr=g.createLinearGradient(0,180,0,580);gr.addColorStop(0,'#1d3157');gr.addColorStop(.7,'#c46a3a');gr.addColorStop(1,'#f0a85a');g.fillStyle=gr;g.fillRect(445,185,220,390);
+ g.fillStyle='#2b1a0f';g.fillRect(550,185,10,390);g.fillRect(445,370,220,10);
+ for(let i=0;i<14;i++){g.fillStyle=`rgba(255,${200+Math.random()*50|0},150,${.3+Math.random()*.5})`;g.beginPath();g.arc(450+Math.random()*210,330+Math.random()*230,2+Math.random()*5,0,7);g.fill()}
+ // lamp glow
+ gr=g.createRadialGradient(140,330,10,140,330,260);gr.addColorStop(0,'rgba(255,214,140,.9)');gr.addColorStop(.25,'rgba(255,170,80,.35)');gr.addColorStop(1,'rgba(255,150,60,0)');g.fillStyle=gr;g.fillRect(0,0,W0,H0);
+ g.fillStyle='#e9c48a';g.beginPath();g.moveTo(90,300);g.lineTo(190,300);g.lineTo(165,240);g.lineTo(115,240);g.closePath();g.fill();g.fillStyle='#2b1a0f';g.fillRect(137,300,6,330);
+ // shelf + plants
+ g.fillStyle='#3d2514';g.fillRect(0,520,170,14);g.fillStyle='#7a3b2a';g.fillRect(20,470,22,50);g.fillStyle='#2f5a7a';g.fillRect(46,480,18,40);g.fillStyle='#a8763c';g.fillRect(68,462,20,58);
+ const plant=(x,y,s)=>{g.fillStyle='#6b3d22';g.fillRect(x-28*s,y,56*s,60*s);for(let i=0;i<14;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,l=(70+Math.random()*90)*s;g.fillStyle=`hsl(${110+Math.random()*25},45%,${18+Math.random()*14}%)`;g.save();g.translate(x,y);g.rotate(a+Math.PI/2);g.beginPath();g.ellipse(0,-l/2,10*s,l/2,0,0,7);g.fill();g.restore()}};
+ plant(70,700,1.3);plant(650,690,1.1);
+ const b=document.createElement('canvas');b.width=W0;b.height=H0;const bg=b.getContext('2d');bg.filter='blur(7px)';bg.drawImage(c,0,0);
+ const t=new THREE.CanvasTexture(b.getContext?b:c);t.colorSpace=THREE.SRGBColorSpace;scene.background=t;}
+const cam=new THREE.PerspectiveCamera(42,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xffe6c8,0x3a2414,.75));
+const sun=new THREE.DirectionalLight(0xffdcb0,2.4);sun.position.set(9,22,12);
+sun.shadow.camera.left=-9;sun.shadow.camera.right=9;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-4;sun.shadow.camera.far=60;sun.shadow.bias=-.0004;
+scene.add(sun);
+const fill=new THREE.PointLight(0xffb070,14,40);fill.position.set(-8,6,-6);scene.add(fill);
+
+function woodTex(seed,base,w=512,h=128){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+ let r=seed*7919+13;const rnd=()=>((r=(r*9301+49297)%233280)/233280);
+ g.fillStyle=base;g.fillRect(0,0,w,h);
+ for(let i=0;i<80*h/128;i++){const y=rnd()*h,a=.03+rnd()*.13,lw=.5+rnd()*2.6,amp=rnd()*5,ph=rnd()*6;
+  g.strokeStyle=`rgba(105,55,18,${a})`;g.lineWidth=lw;g.beginPath();g.moveTo(0,y);
+  for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x/110+ph)*amp);g.stroke()}
+ if(rnd()<.6){const x=60+rnd()*(w-120),y=20+rnd()*(h-40);for(let k=6;k>0;k--){g.strokeStyle=`rgba(90,45,12,${.08+.03*k})`;g.lineWidth=1.2;g.beginPath();g.ellipse(x,y,k*5,k*2,0,0,7);g.stroke()}}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+const BASES=['#e2b47c','#d9a86c','#e8c08c','#d6a165','#e4b884','#dcae74'];
+const MATS=BASES.map((b,i)=>new THREE.MeshStandardMaterial({map:woodTex(i+1,b),roughness:.72,metalness:0}));
+const table=new THREE.Mesh(new THREE.CylinderGeometry(10,10,.6,64),new THREE.MeshStandardMaterial({map:woodTex(42,'#8a5530',512,512),roughness:.5}));
+table.position.y=-.3;table.receiveShadow=true;scene.add(table);
+
+function applyQuality(){renderer.setPixelRatio(Math.min(devicePixelRatio,S.hq?2:1));renderer.shadowMap.enabled=S.hq;sun.castShadow=S.hq;
+ sun.shadow.mapSize.set(2048,2048);scene.traverse(o=>{if(o.material){o.material.needsUpdate=true}});resize()}
+function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();baseR=Math.max(18,Math.min(30,7.5/(.77*cam.aspect)))}
+let baseR=18;addEventListener('resize',resize);
+
+// ---------- physics / game state ----------
+const HOLD=220,L=3,H=.6,W=1,GAP=.03,NL=18,G=-40,STEP=1/240,FORCE=1.2;
+let world=null,blocks=[],levels=[],diff='orta',mode='single',state='menu';
+let cur=0,scores=[0,0],timeLeft=0,gameTime=0,drag=null,carry=null,settleT=0,settleMax=0,overT=0,loser=-1,reason='';
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const geo=new THREE.BoxGeometry(L,H,W);
+
+function rot(odd){return odd?new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI/2):new THREE.Quaternion()}
+function build(dk){
+ const D=DIFF[dk];
+ if(world){try{world.free()}catch(e){}}
+ for(const b of blocks)scene.remove(b.mesh);blocks=[];levels=[];
+ world=new RAPIER.World({x:0,y:G,z:0});world.timestep=STEP;
+ try{const ip=world.integrationParameters;ip.numSolverIterations=10;ip.numInternalPgsIterations=2;ip.contact_natural_frequency=60}catch(e){}
+ world.createCollider(RAPIER.ColliderDesc.cuboid(30,.5,30).setTranslation(0,-.5,0).setFriction(.8));
+ let seed=Date.now()%100000;const rnd=()=>((seed=(seed*9301+49297)%233280)/233280);
+ for(let i=0;i<NL;i++){levels.push([]);const pat=rnd()<D.tight?0:(rnd()<.5?1:2);for(let j=0;j<3;j++){
+  const loose=pat===1?j!==1:pat===2?j===1:false, h=H;
+  const off=(j-1)*(W+GAP),odd=i%2===1,y=i*H+h/2;
+  addBlock(odd?V(off,y,0):V(0,y,off),rot(odd),h,i,D.fr,MATS[Math.floor(rnd()*MATS.length)]).slip=loose?D.sl:D.st}}
+}
+function addBlock(p,q,h,lv,fr,mat){
+ const d=RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setRotation({x:q.x,y:q.y,z:q.z,w:q.w}).setLinearDamping(.12).setAngularDamping(.6);
+ if(d.setSleeping)d.setSleeping(true);
+ const body=world.createRigidBody(d);
+ const col=world.createCollider(RAPIER.ColliderDesc.cuboid(L/2,h/2,W/2).setFriction(fr).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min).setRestitution(.02).setDensity(1),body);
+ const mesh=new THREE.Mesh(geo,mat.clone());mesh.scale.y=h/H;mesh.castShadow=mesh.receiveShadow=true;
+ mesh.position.copy(p);mesh.quaternion.copy(q);scene.add(mesh);
+ const b={mesh,body,col,fr,slip:fr,h,level:lv,baseY:p.y};mesh.userData.b=b;blocks.push(b);levels[lv].push(b);return b}
+
+function topLevel(){return levels.length-1}
+function lockedFrom(){const t=topLevel();return levels[t].length<3?t-1:t}
+const tv=new THREE.Vector3(),tq=new THREE.Quaternion();
+function pos(b){const t=b.body.translation();return tv.set(t.x,t.y,t.z)}
+
+const pname=i=>mode==='two'?'Oyuncu '+(i+1):(S.name||'Sen');
+function startGame(m,dk){hideGhosts();mode=m;diff=dk;build(dk);cur=0;scores=[0,0];drag=carry=null;loser=-1;gameTime=0;
+ camT.y=NL*H*.5;theta=.6;R=baseR;
+ if(mode==='two'){showHand(true)}else{beginTurn()}}
+function beginTurn(){timeLeft=S.turn||0;state='play';show('game');updHud()}
+const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+function updHud(){
+ const two=mode==='two';
+ $('#hav').className='av p'+(two?cur:0);
+ $('#hname').textContent=pname(cur);$('#hscore').textContent=scores[cur];
+ $('#nx').style.visibility=two?'visible':'hidden';$('#nxn').textContent='Oyuncu '+(2-cur);$('#nxa').className='av p'+(1-cur);
+ if(S.turn){const s=Math.max(0,Math.ceil(timeLeft));$('#hlab').style.display='block';$('#htime').textContent=mmss(s);$('#tm').classList.toggle('warn',s<=10)}
+ else{$('#hlab').style.display='none';$('#htime').textContent=mmss(gameTime);$('#tm').classList.remove('warn')}
+ $('#hintt').textContent=state==='place'?'Bloğu koyacağın yere dokun':state==='carry'?'Blok taşınıyor…':state==='settle'?'Kule duruluyor…':(drag&&drag.stuck>.25?'Sıkışık blok! Zorlama':drag&&sel?'Şimdi çek':'Bloğa basılı tut, çek');
+}
+function showHand(first){state='handoff';
+ $('#hn0').classList.toggle('cur',cur===0);$('#hn1').classList.toggle('cur',cur===1);
+ $('#hsc').textContent=first?'':`Skor: ${scores[0]} – ${scores[1]}`;
+ $('#hmsg').textContent=first?'Oyuncu 1 başlıyor. Kuleyi deviren kaybeder.':`Telefonu Oyuncu ${cur+1}${cur?"'ye":"'e"} ver.`;
+ show('hand')}
+
+function endTurn(){scores[cur]++;knock(700,.06,.25);
+ if(mode==='two'){cur=1-cur;showHand(false)}else{toast('+1 blok');beginTurn()}}
+function gameOver(why){if(state==='over')return;state='over';overT=0;reason=why;loser=cur;drag=null;
+ if(why==='fall'){crash();vib([80,40,160])}else{knock(200,.3,.4);vib(200)}
+ setSel(null)}
+function fireworks(on){const f=$('#fw');if(!on){f.innerHTML='';return}
+ const cols=['#ffd84a','#ff6b6b','#5fb6ff','#7dff8a','#ff9a3c','#e07bff'];
+ f.innerHTML=[[18,14],[82,10],[50,6],[12,40],[88,36],[30,24],[70,26]].map(([x,y],k)=>`<div class="burst" style="left:${x}%;top:${y}%">${Array.from({length:12},(_,i)=>`<i style="--a:${i*30}deg;background:${cols[(k+i)%6]};animation-delay:${(k*.27).toFixed(2)}s"></i>`).join('')}</div>`).join('')}
+function showResult(){
+ const two=mode==='two';let title,sub,label,val,rec='',win;
+ if(two){const w=1-loser;win=true;title=`Oyuncu ${w+1} Kazandı!`;sub=reason==='fall'?`Oyuncu ${loser+1} kuleyi devirdi.`:`Oyuncu ${loser+1}${loser?"'nin":"'in"} süresi doldu.`;label='Çekilen bloklar';val=`${scores[0]} – ${scores[1]}`}
+ else{const all=store.get('scores',{});const list=all[diff]||[];const best=list.length?list[0].s:0;const s=scores[0];
+  const isRec=s>0&&s>best;win=isRec;
+  if(s>0){list.push({s,n:S.name||'Sen',d:new Date().toLocaleDateString('tr-TR')});list.sort((a,b)=>b.s-a.s);all[diff]=list.slice(0,10);store.set('scores',all)}
+  title=isRec?'Kazandın!':(reason==='fall'?'Kule Devrildi!':'Süre Doldu!');sub=isRec?'Yeni rekor! Tebrikler!':(s>0?'Bir dahakine daha yükseğe!':'Bir daha dene!');
+  label='Toplam Skor';val=s;rec=`${DIFF[diff].name} rekoru: ${Math.max(best,s)} · ${mmss(gameTime)}`}
+ $('#rt').textContent=title;$('#rs').textContent=sub;$('#rl').textContent=label;$('#rv').textContent=val;$('#rr').textContent=rec;
+ fireworks(win);show('result')}
+
+// ---------- carry (block to top, player picks the spot) ----------
+let ghosts=[];
+const ghostMat=new THREE.MeshStandardMaterial({color:0xffd27a,emissive:0x704400,transparent:true,opacity:.45,depthWrite:false});
+function slotEnd(c,slot){const off=(slot-1)*(W+GAP),odd=c.level%2===1;return odd?V(c.base.cx+off,c.base.y,c.base.cz):V(c.base.cx,c.base.y,c.base.cz+off)}
+function startCarry(b,out){
+ setSel(null);drag=null;
+ const from=levels[b.level];from.splice(from.indexOf(b),1);
+ let t=topLevel();if(levels[t].length>=3){levels.push([]);t++}
+ const odd=t%2===1,taken=new Set(levels[t].map(x=>x.slot));
+ const free=[0,1,2].filter(s=>!taken.has(s));
+ const below=levels[t-1];let cx=0,cz=0,maxTop=0;
+ for(const x of below){const p=pos(x);cx+=p.x;cz+=p.z;maxTop=Math.max(maxTop,p.y+x.h/2)}
+ cx/=below.length||1;cz/=below.length||1;
+ if(levels[t].length){const p=pos(levels[t][0]);if(odd)cz=p.z;else cx=p.x}
+ const p0=pos(b).clone(),lift=Math.max(p0.y,maxTop)+2.2;
+ const r=b.body.rotation();
+ const pO=p0.clone().addScaledVector(out,1.3);
+ carry={b,t:0,dur:1.1,pts:[p0,pO,V(pO.x,lift,pO.z),V(cx,lift,cz)],ks:[0,.25,.55,1],q0:new THREE.Quaternion(r.x,r.y,r.z,r.w),q1:rot(odd),
+  level:t,free,base:{cx,cz,y:maxTop+b.h/2+.02,lift},phase:'up'};
+ b.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);
+ state='carry';updHud()}
+function showGhosts(){hideGhosts();const c=carry;
+ for(const s of c.free){const m=new THREE.Mesh(geo,ghostMat);m.position.copy(slotEnd(c,s));m.quaternion.copy(c.q1);m.userData.slot=s;scene.add(m);ghosts.push(m)}}
+function hideGhosts(){for(const g of ghosts)scene.remove(g);ghosts=[]}
+function placeAt(slot){const c=carry;if(!c||state!=='place')return;hideGhosts();
+ const end=slotEnd(c,slot),h=c.pts[c.pts.length-1].clone();
+ Object.assign(c,{t:0,dur:.7,pts:[h,V(end.x,c.base.lift,end.z),end],ks:[0,.45,1],q0:c.q1.clone(),phase:'down',slot});
+ state='carry';knock(800,.03,.15);updHud()}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function stepCarry(){const c=carry;if(state==='place')return;c.t+=STEP;const u=Math.min(1,c.t/c.dur);const n=c.pts.length-1;
+ let k=0;while(k<n-1&&u>c.ks[k+1])k++;const p=c.pts[k].clone().lerp(c.pts[k+1],ease((u-c.ks[k])/(c.ks[k+1]-c.ks[k])));
+ const q=c.q0.clone().slerp(c.q1,c.phase==='up'?ease(Math.min(1,Math.max(0,(u-.4)/.5))):1);
+ c.b.body.setNextKinematicTranslation({x:p.x,y:p.y,z:p.z});c.b.body.setNextKinematicRotation({x:q.x,y:q.y,z:q.z,w:q.w});
+ if(u<1)return;
+ if(c.phase==='up'){if(c.free.length===1){state='place';placeAt(c.free[0])}else{state='place';showGhosts();updHud()}return}
+ const b=c.b;b.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);b.body.setLinvel({x:0,y:0,z:0},true);b.body.setAngvel({x:0,y:0,z:0},true);
+ b.level=c.level;b.slot=c.slot;b.baseY=p.y;levels[c.level].push(b);carry=null;state='settle';settleT=0;settleMax=0;knock(480,.07,.35);vib(20);updHud()}
+function pickGhost(x,y,near){if(!ghosts.length)return null;ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
+ const h=ray.intersectObjects(ghosts,false);if(h.length)return h[0].object.userData.slot;if(!near)return null;
+ let best=null,bd=90;for(const g of ghosts){const sp=scr(g.position);const d=Math.hypot(sp.x-x,sp.y-y);if(d<bd){bd=d;best=g.userData.slot}}return best}
+
+// ---------- drag drive ----------
+function stepDrag(){const d=drag,b=d.b,body=b.body;
+ const t=body.translation(),cur_=(t.x-d.start.x)*d.ax.x+(t.z-d.start.z)*d.ax.z;
+ if(Math.abs(cur_)>2.6){startCarry(b,V(d.ax.x*Math.sign(cur_),0,d.ax.z*Math.sign(cur_)));return}
+ const v=body.linvel(),vAx=v.x*d.ax.x+v.z*d.ax.z,m=body.mass();
+ const want=Math.max(-4,Math.min(4,(d.target-cur_)*10));
+ d.stuck=(Math.abs(d.target-cur_)>.5&&Math.abs(vAx)<.3)?(d.stuck||0)+STEP:0;if(d.stuck>.25&&!d.warned){d.warned=1;vib(30)}
+ const lim=(b.slip<.15?4.2:FORCE)*-G*STEP;let dv=Math.max(-lim,Math.min(lim,want-vAx));
+ const px=-d.ax.z,pz=d.ax.x,vp=v.x*px+v.z*pz;const dp=Math.max(-lim,Math.min(lim,-vp));
+ body.applyImpulse({x:(d.ax.x*dv+px*dp)*m,y:0,z:(d.ax.z*dv+pz*dp)*m},true)}
+
+function physStep(){
+ if(drag&&drag.armed&&state==='play')stepDrag();
+ if(carry)stepCarry();
+ world.step()}
+
+function checkFall(){for(const b of blocks){if(carry&&carry.b===b)continue;const p=pos(b);
+ if(b.level>0&&p.y<H*.9)return true;const r=b.body.rotation();if(1-2*(r.x*r.x+r.z*r.z)<.7)return true;if(Math.hypot(p.x,p.z)>6)return true}return false}
+function maxMotion(){let m=0;for(const b of blocks){const v=b.body.linvel(),w=b.body.angvel();m=Math.max(m,Math.hypot(v.x,v.y,v.z),Math.hypot(w.x,w.y,w.z)*.5)}return m}
+
+// ---------- selection & input ----------
+let sel=null;
+function setSel(b){if(sel){sel.mesh.material.emissive.setHex(0);try{sel.body.lockRotations(false,true);sel.col.setFriction(sel.fr)}catch(e){}}sel=b;if(b)b.mesh.material.emissive.setHex(0x6a3a00)}
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pick(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);const h=ray.intersectObjects(blocks.map(b=>b.mesh),false);return h.length?h[0].object.userData.b:null}
+function scr(v){const p=v.clone().project(cam);return new THREE.Vector2((p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight)}
+const ptrs=new Map();let camDrag=null,pinch=null;
+canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size===2){if(drag){drag=null;setSel(null)}camDrag=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),R,y:(a.y+b.y)/2,ty:camT.y};return}
+ if(screen==='game'&&state==='place'){const g=pickGhost(e.clientX,e.clientY,false);if(g!=null){placeAt(g);return}tap={id:e.pointerId,x:e.clientX,y:e.clientY}}
+ if(screen==='game'&&state==='play'){const b=pick(e.clientX,e.clientY);
+  if(b){if(b.level>=lockedFrom()){toast('Üst sıralardan blok alınamaz');}
+   else{audio();const t=b.body.translation(),r=b.body.rotation();
+    const ax=V(1,0,0).applyQuaternion(tq.set(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
+    const start=V(t.x,t.y,t.z),s0=scr(start),s1=scr(start.clone().add(ax)),dir=s1.sub(s0);
+    const fwd=V(0,0,0);cam.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+    drag={b,id:e.pointerId,start,ax,dir,len:dir.length(),x0:e.clientX,y0:e.clientY,target:0,armed:false,t0:performance.now(),sg:Math.sign(ax.dot(fwd))||1};const d0=drag;setTimeout(()=>{if(drag===d0&&!d0.armed){setSel(d0.b);vib(15);knock(900,.03,.12);updHud()}},HOLD);return}}}
+ camDrag={id:e.pointerId,x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);R=clampR(pinch.R*pinch.d/Math.max(d,1));camT.y=clampY(pinch.ty+((a.y+b.y)/2-pinch.y)*.02);return}
+ if(drag&&drag.id===e.pointerId){const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+  if(!drag.armed){const dist=Math.hypot(dx,dy);if(dist<8)return;
+   if(performance.now()-drag.t0<HOLD){drag=null;setSel(null);camDrag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
+   const b=drag.b;drag.armed=true;setSel(b);b.body.wakeUp();b.body.lockRotations(true,true);b.col.setFriction(b.slip)}
+  drag.target=drag.len>28?(dx*drag.dir.x+dy*drag.dir.y)/(drag.len*drag.len):(-dy/55)*drag.sg;
+  drag.target=Math.max(-3.4,Math.min(3.4,drag.target));return}
+ if(camDrag&&camDrag.id===e.pointerId){theta-=(e.clientX-camDrag.x)*.009;camT.y=clampY(camT.y+(e.clientY-camDrag.y)*.025);camDrag.x=e.clientX;camDrag.y=e.clientY}});
+let tap=null;
+function up(e){if(tap&&tap.id===e.pointerId){if(state==='place'&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<12){const g=pickGhost(e.clientX,e.clientY,true);if(g!=null)placeAt(g)}tap=null}ptrs.delete(e.pointerId);if(drag&&drag.id===e.pointerId){drag=null;setSel(null)}if(camDrag&&camDrag.id===e.pointerId)camDrag=null;if(ptrs.size<2)pinch=null}
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();R=clampR(R*(1+e.deltaY*.001))},{passive:false});
+
+// ---------- camera ----------
+let theta=.6,R=18;const camT=V(0,NL*H*.5,0);
+const clampR=r=>Math.max(7,Math.min(32,r)),clampY=y=>Math.max(1,Math.min(levels.length*H+1,y));
+function placeCam(){const el=.32;cam.position.set(camT.x+R*Math.cos(el)*Math.sin(theta),camT.y+R*Math.sin(el)+1,camT.z+R*Math.cos(el)*Math.cos(theta));cam.lookAt(camT)}
+
+// ---------- loop ----------
+let last=performance.now(),acc=0;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+ const live=screen==='game'||state==='over';
+ if(world&&live&&state!=='pause'&&state!=='handoff'){acc+=dt;let n=0;while(acc>=STEP&&n<12){physStep();acc-=STEP;n++}if(n===12)acc=0;
+  for(const b of blocks){const t=b.body.translation(),r=b.body.rotation();b.mesh.position.set(t.x,t.y,t.z);b.mesh.quaternion.set(r.x,r.y,r.z,r.w)}
+  if(state==='play'||state==='carry'||state==='settle'||state==='place'){gameTime+=dt;if(checkFall())gameOver('fall')}
+  if(state==='place'){ghostMat.opacity=.35+.2*Math.sin(now/180)}
+  if(state==='play'){if(S.turn){timeLeft-=dt;if(timeLeft<=0)gameOver('time')}updHud()}
+  else if(state==='settle'){settleMax+=dt;settleT=maxMotion()<.08?settleT+dt:0;if(settleT>.5||settleMax>4)endTurn()}
+  else if(state==='over'){overT+=dt;if(overT>2.6&&screen==='game'){showResult()}}
+ }
+ if(!live||state==='handoff'){theta+=dt*.25}
+ placeCam();renderer.render(scene,cam)}
+
+// ---------- UI wiring ----------
+for(const b of $$('[data-go]'))b.addEventListener('click',()=>{audio();knock(800,.03,.15);const g=b.dataset.go;if(g==='settings')setBack=screen;if(g==='menu')toMenu();else show(g)});
+function toMenu(){hideGhosts();state='menu';drag=carry=null;setSel(null);fireworks(false);if(!world||blocks.some(b=>Math.abs(pos(b).y-b.baseY)>.3)||levels.length!==NL){build('orta')}camT.y=NL*H*.5;R=baseR;show('menu')}
+let pick1='orta';
+function dinfo(){const D=DIFF[pick1];$('#dinfo').textContent=D.info+(S.turn?` · sıra başına ${S.turn} sn`:'')}
+for(const b of $$('.diff'))b.addEventListener('click',()=>{pick1=b.dataset.d;for(const x of $$('.diff'))x.classList.toggle('sel',x===b);dinfo()});dinfo();
+$('#b-start1').onclick=()=>{audio();startGame('single',pick1)};
+$('#b-start2').onclick=()=>{audio();startGame('two','orta')};
+$('#b-cont').onclick=()=>{audio();beginTurn()};
+let pauseFrom='play';
+$('#pz').onclick=()=>{if(state==='play'||state==='settle'||state==='carry'||state==='place'){pauseFrom=state;state='pause';drag=null;setSel(null);show('pause')}};
+$('#b-resume').onclick=()=>{state=pauseFrom;last=performance.now();show('game')};
+$('#b-restart').onclick=()=>startGame(mode,diff);
+$('#b-quit').onclick=()=>toMenu();
+$('#b-again').onclick=()=>{audio();fireworks(false);startGame(mode,diff)};
+$('#b-setback').onclick=$('#b-setok').onclick=()=>{if(setBack==='splash')show('splash');else toMenu()};
+const chev=' <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
+function renderSettings(){$('#t-sound').classList.toggle('on',S.sound);$('#t-music').classList.toggle('on',S.music);$('#t-vib').classList.toggle('on',S.vib);
+ $('#t-q').innerHTML=(S.hq?'Yüksek':'Düşük')+chev;$('#t-t').innerHTML=(S.turn?S.turn+' sn':'Yok')+chev;$('#t-name').value=S.name||''}
+$('#t-sound').onclick=()=>{S.sound=!S.sound;save();renderSettings();knock()};
+$('#t-music').onclick=()=>{S.music=!S.music;save();renderSettings();ctx();music(S.music)};
+$('#t-vib').onclick=()=>{S.vib=!S.vib;save();renderSettings();vib(40)};
+$('#t-lang').onclick=()=>toast('Şimdilik yalnız Türkçe');
+$('#t-q').onclick=()=>{S.hq=!S.hq;save();renderSettings();applyQuality()};
+$('#t-t').onclick=()=>{S.turn=S.turn===0?60:S.turn===60?30:0;save();renderSettings();dinfo()};
+$('#t-name').oninput=e=>{S.name=e.target.value.trim().slice(0,12)||'Sen';save()};
+$('#t-name').addEventListener('pointerdown',e=>e.stopPropagation());
+let scTab='g';
+for(const b of $$('#sc-tab button'))b.onclick=()=>{scTab=b.dataset.t;for(const x of $$('#sc-tab button'))x.classList.toggle('on',x===b);renderScores()};
+function renderScores(){const ol=$('#sc-list');
+ if(scTab==='f'){ol.innerHTML='<li class="empty" style="background:none;display:block">Arkadaş skorları online oyunla birlikte gelecek.</li>';return}
+ const all=store.get('scores',{});const list=[];for(const k in DIFF)for(const x of (all[k]||[]))list.push({...x,k});
+ list.sort((a,b)=>b.s-a.s);const top=list.slice(0,10);
+ if(!top.length){ol.innerHTML='<li class="empty" style="background:none;display:block">Henüz skor yok. İlk rekoru sen kır!</li>';return}
+ const me=S.name||'Sen';let marked=false;
+ ol.innerHTML=top.map((x,i)=>{const isMe=!marked&&(x.n||'Sen')===me;if(isMe)marked=true;return `<li class="${isMe?'me':''}"><i>${i+1}</i><span>${esc(x.n||'Sen')}<small>${esc(DIFF[x.k].name)}</small></span>${Number(x.s)|0}</li>`}).join('')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mus&&ac)ac.suspend();if(screen==='game'&&(state==='play'||state==='settle'||state==='carry'||state==='place')){pauseFrom=state;state='pause';drag=null;setSel(null);show('pause')}}else if(ac&&S.music)ac.resume()});
+
+// ---------- boot ----------
+try{await RAPIER.init();applyQuality();build('orta');R=baseR;requestAnimationFrame(frame);show('splash')}
+catch(err){console.error(err);$('#lmsg').textContent='Fizik motoru yüklenemedi. Sayfayı yenileyin.'}
+}
+</script>
+</body>
+</html>
