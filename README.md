@@ -4,6 +4,6 @@ Telefonda oynanan 3D fizikli blok kulesi oyunu. Tek dosya: `index.html` (Three.j
 
 Oyna: https://deliiix.github.io/blok-kule/
 
-- Bloğa basılı tut, sonra çek. Hızlı sürükleme kuleyi döndürür.
+- Bloğu tut ve dışarı sürükle. Kuleyi yanlardaki ok düğmeleriyle ya da boş alanda sürükleyerek döndür.
 - Çekilen bloğu kulenin tepesinde parlayan yerlerden birine koy.
 - Kuleyi deviren kaybeder.

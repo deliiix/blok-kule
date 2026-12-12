@@ -87,6 +87,8 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
 #hint svg{width:96px;height:30px}
 #nx{font-size:14px;padding:6px 8px 6px 12px}
 #nx .av{width:36px;height:36px;border-width:2px}
+.rot{position:fixed;top:52%;width:52px;height:52px;border-radius:50%;border:0;background:rgba(12,17,30,.75);color:#fff;display:none;place-items:center;cursor:pointer;touch-action:none;z-index:2}
+.rot.on{display:grid}.rot svg{width:28px;height:28px}#rotl{left:10px}#rotr{right:10px}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 78px);transform:translateX(-50%);background:rgba(12,17,30,.9);border-radius:14px;padding:8px 16px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:90vw}
 #toast.on{opacity:1}
 .cup{width:150px;height:130px;display:block;margin:-8px auto 0;filter:drop-shadow(0 6px 18px rgba(255,170,40,.55))}
@@ -242,11 +244,11 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
       <path d="M181 66c6 0 12 1 16 4M180 76c6 0 12 1 16 3" stroke="#a7684a" stroke-width="2" fill="none" stroke-linecap="round"/>
     </svg>
     <ul class="checks">
-      <li><i data-ic="check"></i>Bir bloğa basılı tutun</li>
+      <li><i data-ic="check"></i>Bir bloğu tutun</li>
       <li><i data-ic="check"></i>Yavaşça çekin</li>
       <li><i data-ic="check"></i>Kuleyi devirmeyin</li>
     </ul>
-    <p class="mut" style="font-size:14px;margin:0 0 4px">Çektiğin bloğu kulenin tepesinde parlayan yerlerden birine dokunarak koyarsın; kule uzar. Kıpırdamayan sıkışık bloğu zorlama; gevşek olanı bul. Hızlı sürükleyince kule döner, bloğa önce basılı tutarsan blok çekilir; iki parmakla yakınlaştır.</p>
+    <p class="mut" style="font-size:14px;margin:0 0 4px">Çektiğin bloğu kulenin tepesinde parlayan yerlerden birine dokunarak koyarsın; kule uzar. Kıpırdamayan sıkışık bloğu zorlama; gevşek olanı bul. Bloğu parmağınla tutup dışarı doğru sürükle. Kuleyi döndürmek için yanlardaki ok düğmelerini kullan ya da boş alanda sürükle; iki parmakla yakınlaştır.</p>
     <button class="btn or" data-go="menu" style="max-width:240px;margin:8px auto 0">Geri</button>
   </div>
 </section>
@@ -259,10 +261,11 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
   </div>
   <div class="hrow bot">
     <button id="pz" aria-label="Duraklat"><i data-ic="pause"></i></button>
-    <div id="hint"><svg viewBox="0 0 96 30" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h20M6 15l6-6M6 15l6 6M90 15H70M90 15l-6-6M90 15l-6 6"/><path d="M44 16V6a2.5 2.5 0 0 1 5 0v8m0-2a2.5 2.5 0 0 1 5 0v3m0-1a2.5 2.5 0 0 1 5 0v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-6-3l-4-5a2.3 2.3 0 0 1 3.5-3l2.5 3" fill="rgba(255,255,255,.15)"/></svg><span id="hintt">Bloğa basılı tut, çek</span></div>
+    <div id="hint"><svg viewBox="0 0 96 30" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h20M6 15l6-6M6 15l6 6M90 15H70M90 15l-6-6M90 15l-6 6"/><path d="M44 16V6a2.5 2.5 0 0 1 5 0v8m0-2a2.5 2.5 0 0 1 5 0v3m0-1a2.5 2.5 0 0 1 5 0v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-6-3l-4-5a2.3 2.3 0 0 1 3.5-3l2.5 3" fill="rgba(255,255,255,.15)"/></svg><span id="hintt">Bloğu tut ve dışarı çek</span></div>
     <div class="chip" id="nx"><div><small>Sıradaki:</small><b id="nxn">Oyuncu 2</b></div><div class="av p1" id="nxa"><i data-ic="user"></i></div></div>
   </div>
 </div>
+<button class="rot" id="rotl" aria-label="Kuleyi sola döndür"><i data-ic="rotl"></i></button><button class="rot" id="rotr" aria-label="Kuleyi sağa döndür"><i data-ic="rotr"></i></button>
 <div id="toast"></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm"}}</script>
@@ -286,6 +289,8 @@ const IC={
  home:'<path d="M3 11l9-8 9 8h-3v9h-4v-6h-4v6H6v-9z" fill="currentColor"/>',
  retry:'<path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5" stroke-width="3"/>',
  back:'<path d="M15 5l-7 7 7 7" stroke-width="3"/>',
+ rotl:'<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" stroke-width="2.6" transform="matrix(-1 0 0 1 24 0)"/>',
+ rotr:'<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" stroke-width="2.6"/>',
  chev:'<path d="M9 6l6 6-6 6" stroke-width="3"/>',
  check:'<path d="M4 12l5 5L20 6" stroke-width="3"/>',
  star:'<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="currentColor" stroke="none"/>',
@@ -313,9 +318,9 @@ const DIFF={
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---------- screens ----------
-let screen='load', setBack='splash';
+let screen='load', setBack='splash', rotDir=0;
 function show(id){for(const s of $$('.scr'))s.classList.toggle('on',s.id==='s-'+id);screen=id;
- $('#hud').classList.toggle('on',id==='game');
+ $('#hud').classList.toggle('on',id==='game');for(const r of $$('.rot'))r.classList.toggle('on',id==='game');rotDir=0;
  if(id==='scores')renderScores();
  if(id==='settings')renderSettings();
 }
@@ -443,7 +448,7 @@ function updHud(){
  $('#nx').style.visibility=two?'visible':'hidden';$('#nxn').textContent='Oyuncu '+(2-cur);$('#nxa').className='av p'+(1-cur);
  if(S.turn){const s=Math.max(0,Math.ceil(timeLeft));$('#hlab').style.display='block';$('#htime').textContent=mmss(s);$('#tm').classList.toggle('warn',s<=10)}
  else{$('#hlab').style.display='none';$('#htime').textContent=mmss(gameTime);$('#tm').classList.remove('warn')}
- $('#hintt').textContent=state==='place'?'Bloğu koyacağın yere dokun':state==='carry'?'Blok taşınıyor…':state==='settle'?'Kule duruluyor…':(drag&&drag.stuck>.25?'Sıkışık blok! Zorlama':drag&&sel?'Şimdi çek':'Bloğa basılı tut, çek');
+ $('#hintt').textContent=state==='place'?'Bloğu koyacağın yere dokun':state==='carry'?'Blok taşınıyor…':state==='settle'?'Kule duruluyor…':(drag&&drag.stuck>.25?'Sıkışık blok! Zorlama':drag&&sel?'Şimdi dışarı çek':'Bloğu tut ve dışarı çek');
 }
 function showHand(first){state='handoff';
  $('#hn0').classList.toggle('cur',cur===0);$('#hn1').classList.toggle('cur',cur===1);
@@ -553,7 +558,8 @@ canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.
  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);R=clampR(pinch.R*pinch.d/Math.max(d,1));camT.y=clampY(pinch.ty+((a.y+b.y)/2-pinch.y)*.02);return}
  if(drag&&drag.id===e.pointerId){const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
   if(!drag.armed){const dist=Math.hypot(dx,dy);if(dist<8)return;
-   if(performance.now()-drag.t0<HOLD){drag=null;setSel(null);camDrag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
+   const held=performance.now()-drag.t0>=HOLD,along=drag.len>28?Math.abs(dx*drag.dir.x+dy*drag.dir.y)/(drag.len*dist)>.55:Math.abs(dy)>Math.abs(dx)*.8;
+   if(!held&&!along){drag=null;setSel(null);camDrag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
    const b=drag.b;drag.armed=true;setSel(b);b.body.wakeUp();b.body.lockRotations(true,true);b.col.setFriction(b.slip)}
   drag.target=drag.len>28?(dx*drag.dir.x+dy*drag.dir.y)/(drag.len*drag.len):(-dy/55)*drag.sg;
   drag.target=Math.max(-3.4,Math.min(3.4,drag.target));return}
@@ -580,7 +586,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   else if(state==='settle'){settleMax+=dt;settleT=maxMotion()<.08?settleT+dt:0;if(settleT>.5||settleMax>4)endTurn()}
   else if(state==='over'){overT+=dt;if(overT>2.6&&screen==='game'){showResult()}}
  }
- if(!live||state==='handoff'){theta+=dt*.25}
+ if(!live||state==='handoff'){theta+=dt*.25}else if(rotDir)theta+=rotDir*dt*1.6
  placeCam();renderer.render(scene,cam)}
 
 // ---------- UI wiring ----------
@@ -610,6 +616,7 @@ $('#t-q').onclick=()=>{S.hq=!S.hq;save();renderSettings();applyQuality()};
 $('#t-t').onclick=()=>{S.turn=S.turn===0?60:S.turn===60?30:0;save();renderSettings();dinfo()};
 $('#t-name').oninput=e=>{S.name=e.target.value.trim().slice(0,12)||'Sen';save()};
 $('#t-name').addEventListener('pointerdown',e=>e.stopPropagation());
+for(const [id,d] of [['#rotl',1],['#rotr',-1]]){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();rotDir=d;try{el.setPointerCapture(e.pointerId)}catch(_){}});for(const t of ['pointerup','pointercancel','pointerleave'])el.addEventListener(t,()=>{rotDir=0})}
 let scTab='g';
 for(const b of $$('#sc-tab button'))b.onclick=()=>{scTab=b.dataset.t;for(const x of $$('#sc-tab button'))x.classList.toggle('on',x===b);renderScores()};
 function renderScores(){const ol=$('#sc-list');
