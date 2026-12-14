@@ -188,6 +188,30 @@ test('sıkı blok çekilince üstteki bloklar sürüklenmez (orta/zor, 2 mod, ü
   if (r.bad.length) throw new Error(`${r.bad.length}/${r.n} çekişte kule devrildi: ` + r.bad.slice(0, 8).join(', '));
 });
 
+// Regression (phone report): a block pulled far and let go hung off the tower, dropped on the table and ended the game.
+test('çekip bırakılan blok: yeterince çıktıysa alınır, düşerse kule yıkıldı denmez', async () => {
+  const p = await open();
+  for (const stk of [true, false]) {
+    // 1) let go at 1.5 out -> the block is taken
+    await startSingle(p, `S.stack=${stk}`);
+    await ev(p, `(()=>{const b=levels.slice(4,12).flat().find(x=>x.slip<.15);const tt=b.body.translation(),r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
+      drag={b,id:9,start:new THREE.Vector3(tt.x,tt.y,tt.z),ax,dir:new THREE.Vector2(1,0),len:50,x0:0,y0:0,target:1.5,armed:true,t0:0,sg:1};setSel(b);armBlock(b);window.__b=b})()`);
+    await until(p, `Math.abs((pos(__b).x-drag.start.x)*drag.ax.x+(pos(__b).z-drag.start.z)*drag.ax.z)>1.4`, 8000);
+    await ev(p, `up({pointerId:9,clientX:0,clientY:0})`);
+    for (let i = 0; i < 80; i++) { const s = await st(p); if (s === 'place') await ev(p, 'placeAt(carry.free[0])'); if (s === 'play' || s === 'over') break; await p.waitForTimeout(100); }
+    let r = await ev(p, '({state,score:scores[0]})');
+    if (r.state !== 'play' || r.score !== 1) throw new Error('bırakılan blok alınmadı: ' + JSON.stringify(r));
+    // 2) a touched block knocked off the tower on its own -> taken, not "kule devrildi"
+    await startSingle(p, `S.stack=${stk}`);
+    await ev(p, `(()=>{const b=levels.slice(5,13).flat().find(x=>x.slip<.15);armBlock(b);b.body.lockRotations(false,true);b.col.setFriction(b.fr);
+      const t=b.body.translation(),r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
+      b.body.setTranslation({x:t.x+ax.x*2.3,y:t.y,z:t.z+ax.z*2.3},true);b.body.wakeUp()})()`);
+    for (let i = 0; i < 80; i++) { const s = await st(p); if (s === 'place') await ev(p, 'placeAt(carry.free[0])'); if (s === 'over' || (i > 5 && s === 'play')) break; await p.waitForTimeout(100); }
+    r = await ev(p, '({state,score:scores[0]})');
+    if (r.state !== 'play' || r.score !== 1) throw new Error('düşen blok kuleyi bitirdi: ' + JSON.stringify(r));
+  }
+});
+
 test('devrilme algılama + skor kaydı', async () => {
   const p = await open(); await startSingle(p);
   await ev(p, 'scores[0]=5');
