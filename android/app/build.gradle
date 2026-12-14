@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.kulego.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.kulego.app'
+        minSdk 24
+        targetSdk 34
+        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+        versionName "0.1." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+    signingConfigs {
+        // Test key for sideloading only; the Play Store build will use a separate, private key.
+        test {
+            storeFile file('../kulego-test.keystore')
+            storePassword 'kulego-test'
+            keyAlias 'kulego'
+            keyPassword 'kulego-test'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.test
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
