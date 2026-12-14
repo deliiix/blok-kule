@@ -162,7 +162,7 @@ test('üst katlardan çekme: kule devrilmez (iki mod, 8 deneme)', async () => {
     await ev(p, `S.stack=${t % 2 === 0};startGame('single','orta')`);
     const lv = await ev(p, `(()=>{const lf=lockedFrom();const c=[];for(let l=0;l<lf;l++)for(const b of levels[l])if(b.slip<.15)c.push(b);c.sort((a,b)=>b.level-a.level);const b=c[${t}%Math.min(6,c.length)];
       const tt=b.body.translation(),r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
-      drag={b,id:1,start:new THREE.Vector3(tt.x,tt.y,tt.z),ax,dir:new THREE.Vector2(1,0),len:50,x0:0,y0:0,target:0,armed:true,t0:0,sg:1};setSel(b);b.body.wakeUp();b.body.lockRotations(true,true);b.col.setFriction(b.slip);return b.level})()`);
+      drag={b,id:1,start:new THREE.Vector3(tt.x,tt.y,tt.z),ax,dir:new THREE.Vector2(1,0),len:50,x0:0,y0:0,target:0,armed:true,t0:0,sg:1};setSel(b);armBlock(b);return b.level})()`);
     for (let i = 0; i < 50 && await st(p) === 'play'; i++) { await ev(p, 'if(drag)drag.target=Math.min(3.4,drag.target+.25)'); await p.waitForTimeout(80); }
     for (let i = 0; i < 90; i++) { const s = await st(p); if (s === 'place') await ev(p, 'placeAt(carry.free[0])'); if (s === 'play' || s === 'over') break; await p.waitForTimeout(100); }
     await p.waitForTimeout(1500);
@@ -170,6 +170,22 @@ test('üst katlardan çekme: kule devrilmez (iki mod, 8 deneme)', async () => {
     await ev(p, 'drag=null;setSel(null)');
   }
   if (bad.length) throw new Error('devrilen denemeler (kat): ' + bad.join(','));
+});
+
+// Regression: a tight block pulled out at full speed used to drag the top row off the tower ("kule devrildi").
+test('sıkı blok çekilince üstteki bloklar sürüklenmez (orta/zor, 2 mod, üst 2 sıra)', async () => {
+  const p = await open();
+  const r = await ev(p, `(()=>{const bad=[];let n=0;
+   for(const dk of ['orta','zor'])for(const stk of [true,false])for(const seed of [444]){
+    startGame('single',dk,seed,stk);const ids=[];const lf=lockedFrom();for(let l=lf-2;l<lf;l++)for(const b of levels[l])ids.push(blocks.indexOf(b));
+    for(const id of ids){startGame('single',dk,seed,stk);const b=blocks[id];
+     const tt=b.body.translation(),r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
+     drag={b,id:1,start:new THREE.Vector3(tt.x,tt.y,tt.z),ax,dir:new THREE.Vector2(1,0),len:50,x0:0,y0:0,target:3.4,armed:true,t0:0,sg:1};setSel(b);armBlock(b);
+     for(let i=0;i<240*4;i++){physStep();if(state==='place')placeAt(carry.free[0]);if(state==='settle'||checkFall())break}
+     for(let i=0;i<240;i++)world.step();
+     n++;if(checkFall())bad.push(dk+(stk?'/üst':'/kutu')+'/'+seed+'/k'+b.level+'/'+state);drag=null;setSel(null)}}
+   return {n,bad}})()`);
+  if (r.bad.length) throw new Error(`${r.bad.length}/${r.n} çekişte kule devrildi: ` + r.bad.slice(0, 8).join(', '));
 });
 
 test('devrilme algılama + skor kaydı', async () => {

@@ -619,6 +619,10 @@ function pickGhost(x,y,near){if(!ghosts.length)return null;ndc.set(x/innerWidth*
  let best=null,bd=90;for(const g of ghosts){const sp=scr(g.position);const d=Math.hypot(sp.x-x,sp.y-y);if(d<bd){bd=d;best=g.userData.slot}}return best}
 
 // ---------- drag drive ----------
+// A pulled block slides with low friction. With its full "tight" friction it dragged the blocks above it
+// (the top row most of all) off the tower. Tight blocks stay harder to pull through the weaker push in stepDrag.
+const PULL_FR=.1;
+function armBlock(b){b.body.wakeUp();b.body.lockRotations(true,true);b.col.setFriction(Math.min(b.slip,PULL_FR))}
 function stepDrag(){const d=drag,b=d.b,body=b.body;
  const t=body.translation(),cur_=(t.x-d.start.x)*d.ax.x+(t.z-d.start.z)*d.ax.z;
  if(Math.abs(cur_)>1.9){startCarry(b,V(d.ax.x*Math.sign(cur_),0,d.ax.z*Math.sign(cur_)));return}
@@ -664,7 +668,7 @@ canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.
  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);R=clampR(pinch.R*pinch.d/Math.max(d,1));camT.y=clampY(pinch.ty+((a.y+b.y)/2-pinch.y)*.02);return}
  if(drag&&drag.id===e.pointerId){const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
   if(!drag.armed){const dist=Math.hypot(dx,dy);if(dist<4)return;
-   const b=drag.b;drag.armed=true;b.body.wakeUp();b.body.lockRotations(true,true);b.col.setFriction(b.slip)}
+   drag.armed=true;armBlock(drag.b)}
   drag.target=drag.len>28?(dx*drag.dir.x+dy*drag.dir.y)/(drag.len*drag.len):(-dy/55)*drag.sg;
   drag.target=Math.max(-3.4,Math.min(3.4,drag.target*1.6));return}
  if(camDrag&&camDrag.id===e.pointerId){theta-=(e.clientX-camDrag.x)*.009;camT.y=clampY(camT.y+(e.clientY-camDrag.y)*.025);camDrag.x=e.clientX;camDrag.y=e.clientY}});
