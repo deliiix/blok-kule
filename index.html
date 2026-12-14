@@ -33,7 +33,18 @@ html,body{height:100%;margin:0;background:#1b100a;color:var(--ink);font:16px/1.4
 .btn:focus-visible,.ib:focus-visible,.row button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .btn[disabled]{opacity:.45;cursor:default}
 .or{background:linear-gradient(#ffa64e,#ee6c0c)}.bl{background:linear-gradient(#4aa6ff,#1f6fd6)}.pu{background:linear-gradient(#a07aff,#6a3fe0)}.gr{background:linear-gradient(#52cc6e,#21913f)}.gy{background:linear-gradient(#6f7888,#4a5262)}
-.big{max-width:300px;min-height:64px;font-size:30px}
+.big{max-width:230px;min-height:62px;font-size:30px}
+.logo.one{font-size:clamp(46px,15vw,66px);white-space:nowrap;line-height:1}
+#s-splash .brand{margin-top:4vh}
+#s-menu{justify-content:flex-start;background:linear-gradient(rgba(16,9,5,.45),rgba(16,9,5,.2) 40%,rgba(16,9,5,.45))}
+#s-menu .bar{align-items:center}
+.uname{display:flex;align-items:center;gap:6px;height:46px;max-width:150px;padding:0 12px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font:700 16px 'Baloo 2',sans-serif;cursor:pointer}
+.uname svg{width:20px;height:20px;flex:none}.uname span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbody{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.mbody .crown{width:70px;height:46px;margin-bottom:-10px}
+.mbtns{width:100%;max-width:250px;margin-top:10px}
+.mbtns .btn{position:relative;min-height:52px;border-radius:15px;font-size:19px;padding:6px 14px 6px 46px;margin:13px 0}
+.mbtns .btn svg{position:absolute;left:16px;top:50%;margin-top:-13px}
 .link{background:none;border:0;color:#ffe9cc;font:700 17px 'Baloo 2',sans-serif;text-decoration:underline;padding:10px;cursor:pointer}
 .c{text-align:center}.mut{color:var(--mut)}
 .diff{margin:7px 0}
@@ -111,7 +122,7 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
 
 <!-- 1. Splash -->
 <section class="scr clear" id="s-splash">
-  <div class="brand"><i data-ic="crown" class="crown"></i><p class="logo">Blok<br>Kule</p><p class="tag">Kuleyi Dengele,<br>Zaferi Yakala!</p></div>
+  <div class="brand"><i data-ic="crown" class="crown"></i><p class="logo one">Blok Kule</p><p class="tag">Kuleyi Dengele,<br>Zaferi Yakala!</p></div>
   <div class="c" style="width:100%;display:flex;flex-direction:column;align-items:center">
     <button class="btn or big" data-go="menu">Başla</button>
     <button class="link" data-go="settings">Ayarlar</button>
@@ -120,13 +131,16 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
 
 <!-- 2. Ana Menü -->
 <section class="scr" id="s-menu">
-  <div class="bar"><button class="ib" data-go="help" aria-label="Nasıl oynanır"><i data-ic="help"></i></button><span style="flex:1"></span><button class="ib gd" data-go="scores" aria-label="Skorlar"><i data-ic="trophy"></i></button><button class="ib" data-go="settings" aria-label="Ayarlar"><i data-ic="gear"></i></button></div>
-  <div class="panel">
-    <button class="btn or l" data-go="single"><i data-ic="play"></i>Tek Oyuncu</button>
-    <button class="btn bl l" data-go="multi"><i data-ic="users"></i>Çok Oyunculu</button>
-    <button class="btn pu l" data-go="online"><i data-ic="globe"></i>Online Oyun</button>
-    <button class="btn gr l" data-go="scores"><i data-ic="bars"></i>Skorlar</button>
-    <button class="btn gy l" data-go="settings"><i data-ic="gear"></i>Ayarlar</button>
+  <div class="bar"><span style="flex:1"></span><button class="ib gd" data-go="scores" aria-label="Skorlar"><i data-ic="trophy"></i></button><button class="uname" data-go="settings" aria-label="Oyuncu adı"><i data-ic="user"></i><span id="m-name">Sen</span></button><button class="ib" data-go="settings" aria-label="Ayarlar"><i data-ic="gear"></i></button></div>
+  <div class="mbody">
+    <div class="brand"><i data-ic="crown" class="crown"></i><p class="logo one">Blok Kule</p></div>
+    <div class="mbtns">
+      <button class="btn or" data-go="single"><i data-ic="play"></i>Tek Oyuncu</button>
+      <button class="btn bl" data-go="multi"><i data-ic="users"></i>Çok Oyunculu</button>
+      <button class="btn pu" data-go="online"><i data-ic="globe"></i>Online Oyun</button>
+      <button class="btn gr" data-go="scores"><i data-ic="bars"></i>Skorlar</button>
+      <button class="btn gy" data-go="settings"><i data-ic="gear"></i>Ayarlar</button>
+    </div>
   </div>
 </section>
 
@@ -210,6 +224,7 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
     <div class="row"><i data-ic="globe"></i><span>Dil</span><button class="val" id="t-lang">Türkçe <i data-ic="chev"></i></button></div>
     <div class="row"><i data-ic="screen"></i><span>Grafik Kalitesi</span><button class="val" id="t-q">Yüksek <i data-ic="chev"></i></button></div>
     <div class="row"><i data-ic="clock"></i><span>Sıra Süresi</span><button class="val" id="t-t">Yok <i data-ic="chev"></i></button></div>
+    <div class="row"><i data-ic="help"></i><span>Nasıl Oynanır?</span><button class="val" data-go="help" aria-label="Nasıl oynanır">Aç <i data-ic="chev"></i></button></div>
     <div class="row" style="border:0"><i data-ic="user"></i><span>Oyuncu Adı</span><input id="t-name" maxlength="12" aria-label="Oyuncu adı"></div>
     <button class="btn gy" id="b-setok" style="max-width:240px;margin:12px auto 0"><i data-ic="home"></i>Ana Menü</button>
   </div>
@@ -318,9 +333,12 @@ const DIFF={
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---------- screens ----------
-let screen='load', setBack='splash', rotDir=0;
+const SPL={r:2.05,y:.8};let screen='load', setBack='splash', rotDir=0;
 function show(id){for(const s of $$('.scr'))s.classList.toggle('on',s.id==='s-'+id);screen=id;
  $('#hud').classList.toggle('on',id==='game');for(const r of $$('.rot'))r.classList.toggle('on',id==='game');rotDir=0;
+ for(const b of blocks)b.mesh.visible=id!=='menu';
+ if(id==='splash'){R=baseR*SPL.r;camT.y=NL*H*SPL.y}
+ if(id==='menu')$('#m-name').textContent=S.name||'Sen';
  if(id==='scores')renderScores();
  if(id==='settings')renderSettings();
 }
