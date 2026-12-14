@@ -473,6 +473,11 @@ function build(dk,sd){
   const loose=pat===1?j!==1:pat===2?j===1:false, h=H;
   const off=(j-1)*(W+GAP),odd=i%2===1,y=i*H+h/2;
   addBlock(odd?V(off,y,0):V(0,y,off),rot(odd),h,i,D.fr,MATS[Math.floor(rnd()*MATS.length)]).slip=loose?D.sl:D.st}}
+ // let the fresh tower settle before play; otherwise it sinks and sways when the first block is touched
+ for(const b of blocks)b.body.wakeUp();
+ for(let i=0;i<160;i++)world.step();
+ for(const b of blocks){const t=b.body.translation(),r=b.body.rotation();b.body.setLinvel({x:0,y:0,z:0},true);b.body.setAngvel({x:0,y:0,z:0},true);b.body.sleep();
+  b.mesh.position.set(t.x,t.y,t.z);b.mesh.quaternion.set(r.x,r.y,r.z,r.w);b.baseY=t.y}
 }
 function addBlock(p,q,h,lv,fr,mat){
  const d=RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setRotation({x:q.x,y:q.y,z:q.z,w:q.w}).setLinearDamping(.12).setAngularDamping(.6);
@@ -526,7 +531,7 @@ function showHand(first){state='handoff';
  show('hand')}
 
 function endTurn(){scores[cur]++;knock(700,.06,.25);
- if(mode==='net'){netSend({t:'turn',p:poses(),lv:blocks.map(b=>[b.level,b.slot==null?-1:b.slot]),sc:scores,gt:gameTime});cur=1-cur;rp=null;waitTurn()}
+ if(mode==='net'){netSend({t:'turn',p:poses(true),lv:blocks.map(b=>[b.level,b.slot==null?-1:b.slot]),sc:scores,gt:gameTime});cur=1-cur;rp=null;waitTurn()}
  else if(mode==='two'){cur=1-cur;showHand(false)}else{toast('+1 blok');beginTurn()}}
 function gameOver(why){if(state==='over')return;state='over';overT=0;reason=why;loser=cur;drag=null;
  if(mode==='net'&&cur===netMe&&why!=='left')netSend({t:'over',r:why});
@@ -759,7 +764,8 @@ function onNetClose(){if(!net||!net.open)return;net.open=false;
  else if(screen==='online'){netStop();setOn('Bağlantı koptu','Tekrar dene.',true)}
  else if(screen==='room'){netStop();roomReset();$('#rm-msg').textContent='Bağlantı koptu.'}}
 const r3=v=>Math.round(v*1000)/1000;
-function poses(){const a=[];for(const b of blocks){const t=b.body.translation(),r=b.body.rotation();a.push(r3(t.x),r3(t.y),r3(t.z),r3(r.x),r3(r.y),r3(r.z),r3(r.w))}return a}
+// exact=true for the turn hand-over: rounded poses make blocks overlap and shake the tower
+function poses(exact){const f=exact?(v=>v):r3,a=[];for(const b of blocks){const t=b.body.translation(),r=b.body.rotation();a.push(f(t.x),f(t.y),f(t.z),f(r.x),f(r.y),f(r.z),f(r.w))}return a}
 function streamPoses(now){if(cur!==netMe||!net||!net.open)return;
  if(!(state==='play'||state==='carry'||state==='settle'||state==='place'||state==='over'))return;
  const busy=drag||carry||state==='settle'||state==='over';if(now-lastSend<(busy?60:600))return;lastSend=now;netSend({t:'p',p:poses()})}
@@ -768,7 +774,7 @@ function mirror(){if(!rp||rp.length!==blocks.length*7)return;
  for(let i=0;i<blocks.length;i++){const k=i*7,m=blocks[i].mesh;mp.set(rp[k],rp[k+1],rp[k+2]);mq.set(rp[k+3],rp[k+4],rp[k+5],rp[k+6]).normalize();m.position.lerp(mp,.35);m.quaternion.slerp(mq,.35)}}
 function applyState(d){const a=d.p,lv=d.lv;if(!Array.isArray(a)||a.length!==blocks.length*7||!Array.isArray(lv))return;
  levels=[];
- blocks.forEach((b,i)=>{const k=i*7,q=new THREE.Quaternion(a[k+3],a[k+4],a[k+5],a[k+6]).normalize();
+ blocks.forEach((b,i)=>{const k=i*7,q=new THREE.Quaternion(a[k+3],a[k+4],a[k+5],a[k+6]);
   b.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);
   b.body.setTranslation({x:a[k],y:a[k+1],z:a[k+2]},true);b.body.setRotation({x:q.x,y:q.y,z:q.z,w:q.w},true);
   b.body.setLinvel({x:0,y:0,z:0},true);b.body.setAngvel({x:0,y:0,z:0},true);
