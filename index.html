@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -72,11 +72,13 @@ html,body{height:100%;margin:0;background:#1b100a;color:var(--ink);font:16px/1.4
 .row{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid rgba(255,255,255,.08)}
 .row>svg{width:24px;height:24px;flex:none}
 .row span{flex:1}
+.row .val svg{width:18px;height:18px;flex:none}
 .row .val{background:none;border:0;color:#fff;font:700 16px 'Baloo 2',sans-serif;display:flex;align-items:center;gap:4px;cursor:pointer;min-height:44px;padding:0 4px}
 .row input{width:120px;background:rgba(0,0,0,.3);border:1px solid #34446a;border-radius:10px;color:#fff;font:600 16px 'Baloo 2',sans-serif;padding:6px 10px;text-align:right}
 .sw{width:56px;height:32px;border-radius:16px;border:0;background:#4a5262;position:relative;cursor:pointer;flex:none}
 .sw::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
 .sw.on{background:#2fbf55}.sw.on::after{left:28px}
+html[dir=rtl] svg[data-icn=back],html[dir=rtl] svg[data-icn=chev],html[dir=rtl] .chev{transform:scaleX(-1)}
 .seg{display:flex;background:rgba(0,0,0,.3);border-radius:12px;padding:3px}
 .seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:none;color:#fff;font:700 16px 'Baloo 2',sans-serif;cursor:pointer;padding:0 8px;white-space:nowrap}
 .seg button.on{background:linear-gradient(#ffa64e,#ee6c0c)}
@@ -133,28 +135,28 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
 <body>
 <canvas id="c"></canvas>
 
-<section class="scr on" id="s-load"><div class="brand"><img class="logoimg" src="logo.webp" alt="Kulego"></div><p class="tag" id="lmsg">Yükleniyor…</p></section>
+<section class="scr on" id="s-load"><div class="brand"><img class="logoimg" src="logo.webp" alt="Kulego"></div><p class="tag" id="lmsg"><span data-i="load">Yükleniyor…</span></p></section>
 
 <!-- 1. Splash -->
 <section class="scr clear" id="s-splash">
-  <div class="brand"><img class="logoimg" src="logo.webp" alt="Kulego"><p class="tag">Kuleyi Dengele,<br>Zaferi Yakala!</p></div>
+  <div class="brand"><img class="logoimg" src="logo.webp" alt="Kulego"><p class="tag" data-i="tagline">Kuleyi Dengele,<br>Zaferi Yakala!</p></div>
   <div class="c" style="width:100%;display:flex;flex-direction:column;align-items:center">
-    <button class="btn or big" data-go="menu">Başla</button>
-    <button class="link" data-go="settings">Ayarlar</button>
+    <button class="btn or big" data-go="menu"><span data-i="start">Başla</span></button>
+    <button class="link" data-go="settings"><span data-i="settings">Ayarlar</span></button>
   </div>
 </section>
 
 <!-- 2. Ana Menü -->
 <section class="scr" id="s-menu">
-  <div class="bar"><span style="flex:1"></span><button class="ib gd" data-go="scores" aria-label="Skorlar"><i data-ic="trophy"></i></button><button class="uname" data-go="settings" aria-label="Oyuncu adı ve avatar"><span class="av" id="m-av"></span><span id="m-name"></span></button><button class="ib" data-go="settings" aria-label="Ayarlar"><i data-ic="gear"></i></button></div>
+  <div class="bar"><span style="flex:1"></span><button class="ib gd" data-go="scores" aria-label="Skorlar" data-ia="scores"><i data-ic="trophy"></i></button><button class="uname" data-go="settings" aria-label="Oyuncu adı ve avatar" data-ia="profile"><span class="av" id="m-av"></span><span id="m-name"></span></button><button class="ib" data-go="settings" aria-label="Ayarlar" data-ia="settings"><i data-ic="gear"></i></button></div>
   <div class="mbody">
     <div class="brand"><img class="logoimg" src="logo.webp" alt="Kulego"></div>
     <div class="mbtns">
-      <button class="btn or" data-go="single"><i data-ic="play"></i>Tek Oyuncu</button>
-      <button class="btn bl" data-go="multi"><i data-ic="users"></i>Çok Oyunculu</button>
-      <button class="btn pu" data-go="online"><i data-ic="globe"></i>Online Oyun</button>
-      <button class="btn gr" data-go="scores"><i data-ic="bars"></i>Skorlar</button>
-      <button class="btn gy" data-go="settings"><i data-ic="gear"></i>Ayarlar</button>
+      <button class="btn or" data-go="single"><i data-ic="play"></i><span data-i="single">Tek Oyuncu</span></button>
+      <button class="btn bl" data-go="multi"><i data-ic="users"></i><span data-i="multi">Çok Oyunculu</span></button>
+      <button class="btn pu" data-go="online"><i data-ic="globe"></i><span data-i="online">Online Oyun</span></button>
+      <button class="btn gr" data-go="scores"><i data-ic="bars"></i><span data-i="scores">Skorlar</span></button>
+      <button class="btn gy" data-go="settings"><i data-ic="gear"></i><span data-i="settings">Ayarlar</span></button>
     </div>
   </div>
 </section>
@@ -162,39 +164,39 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
 <!-- 3. Tek Oyuncu -->
 <section class="scr" id="s-single">
   <div class="panel">
-    <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2>Tek Oyuncu</h2></div>
+    <div class="head"><button class="ib" data-go="menu" aria-label="Geri" data-ia="back"><i data-ic="back"></i></button><h2><span data-i="single">Tek Oyuncu</span></h2></div>
     <i data-ic="cup" class="cup" style="width:96px;height:84px"></i>
-    <p class="c" style="margin:4px 0 8px;font-weight:700">Kendi rekorunu kır!<br>Kaç blok çekebileceğini gör.</p>
-    <button class="btn gr diff" data-d="kolay"><span class="stars">★</span>Kolay</button>
-    <button class="btn bl diff sel" data-d="orta"><span class="stars">★★</span>Orta</button>
-    <button class="btn pu diff" data-d="zor"><span class="stars">★★★</span>Zor</button>
+    <p class="c" style="margin:4px 0 8px;font-weight:700" data-i="singleIntro">Kendi rekorunu kır!<br>Kaç blok çekebileceğini gör.</p>
+    <button class="btn gr diff" data-d="kolay"><span class="stars">★</span><span data-i="d_kolay">Kolay</span></button>
+    <button class="btn bl diff sel" data-d="orta"><span class="stars">★★</span><span data-i="d_orta">Orta</span></button>
+    <button class="btn pu diff" data-d="zor"><span class="stars">★★★</span><span data-i="d_zor">Zor</span></button>
     <p class="c mut" id="dinfo" style="margin:2px 0;font-size:14px"></p>
-    <p class="c mut" style="margin:6px 0 2px;font-size:14px">Çekilen blok</p><div class="seg stk" role="group" aria-label="Çekilen blok"><button data-s="1">Üste Ekle</button><button data-s="0">Kutuya At</button></div>
-    <button class="btn or" id="b-start1">Başla</button>
+    <p class="c mut" style="margin:6px 0 2px;font-size:14px"><span data-i="pulled">Çekilen blok</span></p><div class="seg stk" role="group" aria-label="Çekilen blok" data-ia="pulled"><button data-s="1"><span data-i="stack">Üste Ekle</span></button><button data-s="0"><span data-i="box">Kutuya At</span></button></div>
+    <button class="btn or" id="b-start1"><span data-i="start">Başla</span></button>
   </div>
 </section>
 
 <!-- 4. Çok Oyuncu -->
 <section class="scr" id="s-multi">
   <div class="panel">
-    <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2>Çok Oyunculu</h2></div>
+    <div class="head"><button class="ib" data-go="menu" aria-label="Geri" data-ia="back"><i data-ic="back"></i></button><h2><span data-i="multi">Çok Oyunculu</span></h2></div>
     <div class="tiles">
-      <button class="btn bl tile" id="b-start2"><i data-ic="users"></i>Aynı Telefonda Oyna</button>
-      <button class="btn gr tile" data-go="room"><i data-ic="globe"></i>Arkadaşınla Online Oyna</button>
+      <button class="btn bl tile" id="b-start2"><i data-ic="users"></i><span data-i="samePhone">Aynı Telefonda Oyna</span></button>
+      <button class="btn gr tile" data-go="room"><i data-ic="globe"></i><span data-i="friendOnline">Arkadaşınla Online Oyna</span></button>
     </div>
-    <p class="c mut" style="margin:6px 0 2px;font-size:14px">Çekilen blok</p><div class="seg stk" role="group" aria-label="Çekilen blok"><button data-s="1">Üste Ekle</button><button data-s="0">Kutuya At</button></div>
+    <p class="c mut" style="margin:6px 0 2px;font-size:14px"><span data-i="pulled">Çekilen blok</span></p><div class="seg stk" role="group" aria-label="Çekilen blok" data-ia="pulled"><button data-s="1"><span data-i="stack">Üste Ekle</span></button><button data-s="0"><span data-i="box">Kutuya At</span></button></div>
   </div>
 </section>
 
 <!-- 10. Aynı telefonda -->
 <section class="scr" id="s-hand">
   <div class="panel c">
-    <h2 style="font-size:38px;margin:2px 0">Sıra Sende!</h2>
+    <h2 style="font-size:38px;margin:2px 0"><span data-i="yourTurnH">Sıra Sende!</span></h2>
     <div class="vs"><div class="av p0" id="hv0"></div><b class="mut" style="font-size:20px">vs</b><div class="av p1" id="hv1"></div></div>
-    <p style="margin:0;font-size:19px"><span class="pn" id="hn0">Oyuncu 1</span> <span class="mut">vs</span> <span class="pn" id="hn1">Oyuncu 2</span></p>
+    <p style="margin:0;font-size:19px"><span class="pn" id="hn0">Oyuncu 1</span> <span class="mut">vs</span> <span class="pn" id="hn1"><span data-i="player2">Oyuncu 2</span></span></p>
     <p class="mut" id="hsc" style="margin:2px 0"></p>
     <p style="margin:4px 0" id="hmsg"></p>
-    <button class="btn or" id="b-cont" style="max-width:200px;margin:10px auto 0">Devam Et</button>
+    <button class="btn or" id="b-cont" style="max-width:200px;margin:10px auto 0"><span data-i="cont">Devam Et</span></button>
   </div>
 </section>
 
@@ -202,39 +204,39 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
 <section class="scr" id="s-online">
   <div class="panel c">
     <svg class="globe" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3"><circle cx="50" cy="50" r="34"/><g class="spin"><ellipse cx="50" cy="50" rx="14" ry="34"/><path d="M16 50h68M22 32h56M22 68h56"/></g></svg>
-    <h3 style="font-size:26px;margin:0" id="on-t">Rakip Aranıyor…</h3>
-    <p class="mut" style="margin:2px 0 14px" id="on-s">Lütfen bekleyin</p>
-    <div style="max-width:280px;margin:0 auto 12px"><p class="c mut" style="margin:6px 0 2px;font-size:14px">Çekilen blok (odayı kuranın seçimi geçerli)</p><div class="seg stk" role="group" aria-label="Çekilen blok"><button data-s="1">Üste Ekle</button><button data-s="0">Kutuya At</button></div></div>
-    <button class="btn or" id="b-onretry" style="max-width:200px;margin:0 auto 10px;display:none">Tekrar Dene</button>
-    <button class="btn nv" data-go="menu" style="max-width:200px;margin:0 auto">İptal</button>
+    <h3 style="font-size:26px;margin:0" id="on-t"><span data-i="searching">Rakip Aranıyor…</span></h3>
+    <p class="mut" style="margin:2px 0 14px" id="on-s"><span data-i="pleaseWait">Lütfen bekleyin</span></p>
+    <div style="max-width:280px;margin:0 auto 12px"><p class="c mut" style="margin:6px 0 2px;font-size:14px"><span data-i="pulledHost">Çekilen blok (odayı kuranın seçimi geçerli)</span></p><div class="seg stk" role="group" aria-label="Çekilen blok" data-ia="pulled"><button data-s="1"><span data-i="stack">Üste Ekle</span></button><button data-s="0"><span data-i="box">Kutuya At</span></button></div></div>
+    <button class="btn or" id="b-onretry" style="max-width:200px;margin:0 auto 10px;display:none"><span data-i="retry">Tekrar Dene</span></button>
+    <button class="btn nv" data-go="menu" style="max-width:200px;margin:0 auto"><span data-i="cancel">İptal</span></button>
   </div>
 </section>
 
 <!-- Arkadaşla online (oda kodu) -->
 <section class="scr" id="s-room">
   <div class="panel c">
-    <div class="head"><button class="ib" data-go="multi" aria-label="Geri"><i data-ic="back"></i></button><h2 style="font-size:22px;white-space:nowrap;padding-right:8px">Arkadaşınla Oyna</h2></div>
+    <div class="head"><button class="ib" data-go="multi" aria-label="Geri" data-ia="back"><i data-ic="back"></i></button><h2 style="font-size:22px;white-space:nowrap;padding-right:8px"><span data-i="playFriend">Arkadaşınla Oyna</span></h2></div>
     <div id="rm-a">
-      <button class="btn or" id="b-mkroom" style="max-width:260px;margin:6px auto"><i data-ic="home"></i>Oda Kur</button>
-      <p class="mut" style="margin:10px 0 4px">ya da arkadaşının oda kodunu gir</p>
-      <div class="codein"><input id="rm-code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1234" aria-label="Oda kodu"><button class="btn bl" id="b-join">Katıl</button></div>
+      <button class="btn or" id="b-mkroom" style="max-width:260px;margin:6px auto"><i data-ic="home"></i><span data-i="mkroom">Oda Kur</span></button>
+      <p class="mut" style="margin:10px 0 4px"><span data-i="orCode">ya da arkadaşının oda kodunu gir</span></p>
+      <div class="codein"><input id="rm-code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1234" aria-label="Oda kodu" data-ia="roomCode"><button class="btn bl" id="b-join"><span data-i="join">Katıl</span></button></div>
     </div>
     <div id="rm-b" style="display:none">
-      <p style="margin:4px 0 0;font-weight:700">Oda kodun</p>
+      <p style="margin:4px 0 0;font-weight:700"><span data-i="yourCode">Oda kodun</span></p>
       <b class="code" id="rm-show">----</b>
-      <p class="mut" style="margin:0 0 6px">Arkadaşın Çok Oyunculu → Arkadaşınla Online Oyna ekranında bu kodu girsin.</p>
+      <p class="mut" style="margin:0 0 6px"><span data-i="codeHelp">Arkadaşın Çok Oyunculu → Arkadaşınla Online Oyna ekranında bu kodu girsin.</span></p>
     </div>
     <p id="rm-msg" style="min-height:24px;margin:8px 0 0;font-weight:700"></p>
-    <button class="btn nv" data-go="menu" style="max-width:200px;margin:8px auto 0">İptal</button>
+    <button class="btn nv" data-go="menu" style="max-width:200px;margin:8px auto 0"><span data-i="cancel">İptal</span></button>
   </div>
 </section>
 
 <section class="scr" id="s-pause">
   <div class="panel">
-    <h2 class="c" style="margin:0 0 6px;font-size:28px">Duraklatıldı</h2>
-    <button class="btn or" id="b-resume"><i data-ic="play"></i>Devam Et</button>
-    <button class="btn bl" id="b-restart"><i data-ic="retry"></i>Yeniden Başla</button>
-    <button class="btn gy" id="b-quit"><i data-ic="home"></i>Ana Menü</button>
+    <h2 class="c" style="margin:0 0 6px;font-size:28px"><span data-i="paused">Duraklatıldı</span></h2>
+    <button class="btn or" id="b-resume"><i data-ic="play"></i><span data-i="cont">Devam Et</span></button>
+    <button class="btn bl" id="b-restart"><i data-ic="retry"></i><span data-i="restart">Yeniden Başla</span></button>
+    <button class="btn gy" id="b-quit"><i data-ic="home"></i><span data-i="mainMenu">Ana Menü</span></button>
   </div>
 </section>
 
@@ -243,70 +245,70 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
   <div id="fw"></div>
   <div class="panel c" id="result">
     <i data-ic="cup" class="cup"></i>
-    <h1 id="rt">Kazandın!</h1>
-    <p id="rs" style="font-size:22px;font-weight:700;margin:4px 0 0">Tebrikler!</p>
-    <div class="box"><span id="rl">Toplam Skor</span><b><i data-ic="star"></i><span id="rv">0</span></b><span class="mut" id="rr" style="font-size:14px"></span></div>
-    <button class="btn or" id="b-again"><i data-ic="retry"></i>Tekrar Oyna</button>
-    <button class="btn gy" data-go="menu"><i data-ic="home"></i>Ana Menü</button>
+    <h1 id="rt"><span data-i="won">Kazandın!</span></h1>
+    <p id="rs" style="font-size:22px;font-weight:700;margin:4px 0 0"><span data-i="congrats">Tebrikler!</span></p>
+    <div class="box"><span id="rl"><span data-i="total">Toplam Skor</span></span><b><i data-ic="star"></i><span id="rv">0</span></b><span class="mut" id="rr" style="font-size:14px"></span></div>
+    <button class="btn or" id="b-again"><i data-ic="retry"></i><span data-i="again">Tekrar Oyna</span></button>
+    <button class="btn gy" data-go="menu"><i data-ic="home"></i><span data-i="mainMenu">Ana Menü</span></button>
   </div>
 </section>
 
 <!-- 8. Ayarlar -->
 <section class="scr" id="s-settings">
   <div class="panel">
-    <div class="head"><button class="ib" id="b-setback" aria-label="Geri"><i data-ic="back"></i></button><h2>Ayarlar</h2></div>
-    <div class="row"><i data-ic="vol"></i><span>Ses Efektleri</span><button class="sw" id="t-sound" aria-label="Ses efektleri"></button></div>
-    <div class="row"><i data-ic="note"></i><span>Müzik</span><button class="sw" id="t-music" aria-label="Müzik"></button></div>
-    <div class="row"><i data-ic="phone"></i><span>Titreşim</span><button class="sw" id="t-vib" aria-label="Titreşim"></button></div>
-    <div class="row"><i data-ic="globe"></i><span>Dil</span><button class="val" id="t-lang">Türkçe <i data-ic="chev"></i></button></div>
-    <div class="row"><i data-ic="screen"></i><span>Grafik Kalitesi</span><button class="val" id="t-q">Yüksek <i data-ic="chev"></i></button></div>
-    <div class="row"><i data-ic="bars"></i><span>Çekilen Blok</span><button class="val" id="t-stack">Üste Ekle <i data-ic="chev"></i></button></div>
-    <div class="row"><i data-ic="clock"></i><span>Sıra Süresi</span><button class="val" id="t-t">Yok <i data-ic="chev"></i></button></div>
-    <div class="row"><i data-ic="help"></i><span>Nasıl Oynanır?</span><button class="val" data-go="help" aria-label="Nasıl oynanır">Aç <i data-ic="chev"></i></button></div>
-    <div class="row"><i data-ic="user"></i><span>Oyuncu Adı</span><input id="t-name" maxlength="12" aria-label="Oyuncu adı"></div>
-    <div class="row"><i data-ic="user"></i><span>Avatar</span><div class="avpick" id="t-av"></div><input type="file" id="t-file" accept="image/*" hidden></div>
-    <div class="row" style="border:0"><i data-ic="user"></i><span>Gizlilik</span><button class="val" id="t-priv" aria-label="Gizlilik politikası">Oku <i data-ic="chev"></i></button><button class="val" id="t-wipe" aria-label="Verilerimi sil">Verilerimi Sil</button></div>
-    <button class="btn nv" id="b-setok" style="max-width:240px;margin:12px auto 0"><i data-ic="home"></i>Ana Menü</button>
+    <div class="head"><button class="ib" id="b-setback" aria-label="Geri" data-ia="back"><i data-ic="back"></i></button><h2><span data-i="settings">Ayarlar</span></h2></div>
+    <div class="row"><i data-ic="vol"></i><span><span data-i="sfx">Ses Efektleri</span></span><button class="sw" id="t-sound" aria-label="Ses efektleri" data-ia="sfx"></button></div>
+    <div class="row"><i data-ic="note"></i><span><span data-i="music">Müzik</span></span><button class="sw" id="t-music" aria-label="Müzik" data-ia="music"></button></div>
+    <div class="row"><i data-ic="phone"></i><span><span data-i="vib">Titreşim</span></span><button class="sw" id="t-vib" aria-label="Titreşim" data-ia="vib"></button></div>
+    <div class="row"><i data-ic="globe"></i><span><span data-i="lang">Dil</span></span><button class="val" id="t-lang">Türkçe <i data-ic="chev"></i></button></div>
+    <div class="row"><i data-ic="screen"></i><span><span data-i="gfx">Grafik Kalitesi</span></span><button class="val" id="t-q">Yüksek <i data-ic="chev"></i></button></div>
+    <div class="row"><i data-ic="bars"></i><span><span data-i="pulledRow">Çekilen Blok</span></span><button class="val" id="t-stack">Üste Ekle <i data-ic="chev"></i></button></div>
+    <div class="row"><i data-ic="clock"></i><span><span data-i="turnTime">Sıra Süresi</span></span><button class="val" id="t-t">Yok <i data-ic="chev"></i></button></div>
+    <div class="row"><i data-ic="help"></i><span><span data-i="howto">Nasıl Oynanır?</span></span><button class="val" data-go="help" aria-label="Nasıl oynanır" data-ia="howto"><span data-i="open"><span data-i="open">Aç</span></span> <i data-ic="chev"></i></button></div>
+    <div class="row"><i data-ic="user"></i><span><span data-i="pname">Oyuncu Adı</span></span><input id="t-name" maxlength="12" aria-label="Oyuncu adı" data-ia="pname"></div>
+    <div class="row"><i data-ic="user"></i><span><span data-i="avatar">Avatar</span></span><div class="avpick" id="t-av"></div><input type="file" id="t-file" accept="image/*" hidden></div>
+    <div class="row" style="border:0"><i data-ic="user"></i><span><span data-i="privacy">Gizlilik</span></span><button class="val" id="t-priv" aria-label="Gizlilik politikası" data-ia="privacyPolicy"><span data-i="read"><span data-i="read">Oku</span></span> <i data-ic="chev"></i></button><button class="val" id="t-wipe" aria-label="Verilerimi sil" data-ia="wipe"><span data-i="wipe">Verilerimi Sil</span></button></div>
+    <button class="btn nv" id="b-setok" style="max-width:240px;margin:12px auto 0"><i data-ic="home"></i><span data-i="mainMenu">Ana Menü</span></button>
   </div>
 </section>
 
 <!-- 9. Skorlar -->
 <section class="scr" id="s-scores">
   <div class="panel">
-    <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2 style="font-size:22px;white-space:nowrap;padding-right:8px">En Yüksek Skorlar</h2></div>
-    <div class="seg" id="sc-tab"><button data-t="g" class="on">Genel</button><button data-t="f">Arkadaşlar</button></div>
+    <div class="head"><button class="ib" data-go="menu" aria-label="Geri" data-ia="back"><i data-ic="back"></i></button><h2 style="font-size:22px;white-space:nowrap;padding-right:8px"><span data-i="topScores">En Yüksek Skorlar</span></h2></div>
+    <div class="seg" id="sc-tab"><button data-t="g" class="on"><span data-i="general">Genel</span></button><button data-t="f"><span data-i="friends">Arkadaşlar</span></button></div>
     <ol class="sc" id="sc-list"></ol>
-    <button class="btn nv" data-go="menu" style="max-width:240px;margin:6px auto 0"><i data-ic="home"></i>Ana Menü</button>
+    <button class="btn nv" data-go="menu" style="max-width:240px;margin:6px auto 0"><i data-ic="home"></i><span data-i="mainMenu">Ana Menü</span></button>
   </div>
 </section>
 
 <!-- 12. Yardım -->
 <section class="scr" id="s-help">
   <div class="panel">
-    <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2>Nasıl Oynanır?</h2></div>
+    <div class="head"><button class="ib" data-go="menu" aria-label="Geri" data-ia="back"><i data-ic="back"></i></button><h2><span data-i="howto">Nasıl Oynanır?</span></h2></div>
     <svg class="illu" viewBox="25 0 220 180" aria-hidden="true"><defs><linearGradient id="it" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d6a4"/><stop offset="1" stop-color="#e8b779"/></linearGradient><linearGradient id="il" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d8a064"/><stop offset="1" stop-color="#e2ae72"/></linearGradient><linearGradient id="ir" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9793c"/><stop offset="1" stop-color="#a46a33"/></linearGradient></defs><g stroke="#7a4a20" stroke-width="1" stroke-linejoin="round"><path d="M100.0 100.6 L149.4 129.1 L132.9 138.6 L83.5 110.1Z" fill="url(#it)"/><path d="M83.5 121.5 L132.9 150.0 L132.9 138.6 L83.5 110.1Z" fill="url(#il)"/><path d="M149.4 140.5 L132.9 150.0 L132.9 138.6 L149.4 129.1Z" fill="url(#ir)"/><path d="M83.5 110.1 L132.9 138.6 L116.5 148.1 L67.1 119.6Z" fill="url(#it)"/><path d="M67.1 131.0 L116.5 159.5 L116.5 148.1 L67.1 119.6Z" fill="url(#il)"/><path d="M132.9 150.0 L116.5 159.5 L116.5 148.1 L132.9 138.6Z" fill="url(#ir)"/><path d="M67.1 119.6 L116.5 148.1 L100.0 157.6 L50.6 129.1Z" fill="url(#it)"/><path d="M50.6 140.5 L100.0 169.0 L100.0 157.6 L50.6 129.1Z" fill="url(#il)"/><path d="M116.5 159.5 L100.0 169.0 L100.0 157.6 L116.5 148.1Z" fill="url(#ir)"/><path d="M100.0 89.2 L116.5 98.7 L67.1 127.2 L50.6 117.7Z" fill="url(#it)"/><path d="M50.6 129.1 L67.1 138.6 L67.1 127.2 L50.6 117.7Z" fill="url(#il)"/><path d="M116.5 110.1 L67.1 138.6 L67.1 127.2 L116.5 98.7Z" fill="url(#ir)"/><path d="M116.5 98.7 L132.9 108.2 L83.5 136.7 L67.1 127.2Z" fill="url(#it)"/><path d="M67.1 138.6 L83.5 148.1 L83.5 136.7 L67.1 127.2Z" fill="url(#il)"/><path d="M132.9 119.6 L83.5 148.1 L83.5 136.7 L132.9 108.2Z" fill="url(#ir)"/><path d="M132.9 108.2 L149.4 117.7 L100.0 146.2 L83.5 136.7Z" fill="url(#it)"/><path d="M83.5 148.1 L100.0 157.6 L100.0 146.2 L83.5 136.7Z" fill="url(#il)"/><path d="M149.4 129.1 L100.0 157.6 L100.0 146.2 L149.4 117.7Z" fill="url(#ir)"/><path d="M100.0 77.8 L149.4 106.3 L132.9 115.8 L83.5 87.3Z" fill="url(#it)"/><path d="M83.5 98.7 L132.9 127.2 L132.9 115.8 L83.5 87.3Z" fill="url(#il)"/><path d="M149.4 117.7 L132.9 127.2 L132.9 115.8 L149.4 106.3Z" fill="url(#ir)"/><path d="M83.5 87.3 L132.9 115.8 L116.5 125.3 L67.1 96.8Z" fill="url(#it)"/><path d="M67.1 108.2 L116.5 136.7 L116.5 125.3 L67.1 96.8Z" fill="url(#il)"/><path d="M132.9 127.2 L116.5 136.7 L116.5 125.3 L132.9 115.8Z" fill="url(#ir)"/><path d="M67.1 96.8 L116.5 125.3 L100.0 134.8 L50.6 106.3Z" fill="url(#it)"/><path d="M50.6 117.7 L100.0 146.2 L100.0 134.8 L50.6 106.3Z" fill="url(#il)"/><path d="M116.5 136.7 L100.0 146.2 L100.0 134.8 L116.5 125.3Z" fill="url(#ir)"/><path d="M100.0 66.4 L116.5 75.9 L67.1 104.4 L50.6 94.9Z" fill="url(#it)"/><path d="M50.6 106.3 L67.1 115.8 L67.1 104.4 L50.6 94.9Z" fill="url(#il)"/><path d="M116.5 87.3 L67.1 115.8 L67.1 104.4 L116.5 75.9Z" fill="url(#ir)"/><path d="M132.9 85.4 L149.4 94.9 L100.0 123.4 L83.5 113.9Z" fill="url(#it)"/><path d="M83.5 125.3 L100.0 134.8 L100.0 123.4 L83.5 113.9Z" fill="url(#il)"/><path d="M149.4 106.3 L100.0 134.8 L100.0 123.4 L149.4 94.9Z" fill="url(#ir)"/><path d="M100.0 55.0 L149.4 83.5 L132.9 93.0 L83.5 64.5Z" fill="url(#it)"/><path d="M83.5 75.9 L132.9 104.4 L132.9 93.0 L83.5 64.5Z" fill="url(#il)"/><path d="M149.4 94.9 L132.9 104.4 L132.9 93.0 L149.4 83.5Z" fill="url(#ir)"/><path d="M83.5 64.5 L132.9 93.0 L116.5 102.5 L67.1 74.0Z" fill="url(#it)"/><path d="M67.1 85.4 L116.5 113.9 L116.5 102.5 L67.1 74.0Z" fill="url(#il)"/><path d="M132.9 104.4 L116.5 113.9 L116.5 102.5 L132.9 93.0Z" fill="url(#ir)"/><path d="M67.1 74.0 L116.5 102.5 L100.0 112.0 L50.6 83.5Z" fill="url(#it)"/><path d="M50.6 94.9 L100.0 123.4 L100.0 112.0 L50.6 83.5Z" fill="url(#il)"/><path d="M116.5 113.9 L100.0 123.4 L100.0 112.0 L116.5 102.5Z" fill="url(#ir)"/><path d="M100.0 43.6 L116.5 53.1 L67.1 81.6 L50.6 72.1Z" fill="url(#it)"/><path d="M50.6 83.5 L67.1 93.0 L67.1 81.6 L50.6 72.1Z" fill="url(#il)"/><path d="M116.5 64.5 L67.1 93.0 L67.1 81.6 L116.5 53.1Z" fill="url(#ir)"/><path d="M116.5 53.1 L132.9 62.6 L83.5 91.1 L67.1 81.6Z" fill="url(#it)"/><path d="M67.1 93.0 L83.5 102.5 L83.5 91.1 L67.1 81.6Z" fill="url(#il)"/><path d="M132.9 74.0 L83.5 102.5 L83.5 91.1 L132.9 62.6Z" fill="url(#ir)"/><path d="M132.9 62.6 L149.4 72.1 L100.0 100.6 L83.5 91.1Z" fill="url(#it)"/><path d="M83.5 102.5 L100.0 112.0 L100.0 100.6 L83.5 91.1Z" fill="url(#il)"/><path d="M149.4 83.5 L100.0 112.0 L100.0 100.6 L149.4 72.1Z" fill="url(#ir)"/><path d="M83.5 41.7 L132.9 70.2 L116.5 79.7 L67.1 51.2Z" fill="url(#it)"/><path d="M67.1 62.6 L116.5 91.1 L116.5 79.7 L67.1 51.2Z" fill="url(#il)"/><path d="M132.9 81.6 L116.5 91.1 L116.5 79.7 L132.9 70.2Z" fill="url(#ir)"/><path d="M67.1 51.2 L116.5 79.7 L100.0 89.2 L50.6 60.7Z" fill="url(#it)"/><path d="M50.6 72.1 L100.0 100.6 L100.0 89.2 L50.6 60.7Z" fill="url(#il)"/><path d="M116.5 91.1 L100.0 100.6 L100.0 89.2 L116.5 79.7Z" fill="url(#ir)"/><path d="M100.0 20.8 L116.5 30.3 L67.1 58.8 L50.6 49.3Z" fill="url(#it)"/><path d="M50.6 60.7 L67.1 70.2 L67.1 58.8 L50.6 49.3Z" fill="url(#il)"/><path d="M116.5 41.7 L67.1 70.2 L67.1 58.8 L116.5 30.3Z" fill="url(#ir)"/><path d="M116.5 30.3 L132.9 39.8 L83.5 68.3 L67.1 58.8Z" fill="url(#it)"/><path d="M67.1 70.2 L83.5 79.7 L83.5 68.3 L67.1 58.8Z" fill="url(#il)"/><path d="M132.9 51.2 L83.5 79.7 L83.5 68.3 L132.9 39.8Z" fill="url(#ir)"/><path d="M132.9 39.8 L149.4 49.3 L100.0 77.8 L83.5 68.3Z" fill="url(#it)"/><path d="M83.5 79.7 L100.0 89.2 L100.0 77.8 L83.5 68.3Z" fill="url(#il)"/><path d="M149.4 60.7 L100.0 89.2 L100.0 77.8 L149.4 49.3Z" fill="url(#ir)"/><path d="M100.0 9.4 L149.4 37.9 L132.9 47.4 L83.5 18.9Z" fill="url(#it)"/><path d="M83.5 30.3 L132.9 58.8 L132.9 47.4 L83.5 18.9Z" fill="url(#il)"/><path d="M149.4 49.3 L132.9 58.8 L132.9 47.4 L149.4 37.9Z" fill="url(#ir)"/><path d="M83.5 18.9 L132.9 47.4 L116.5 56.9 L67.1 28.4Z" fill="url(#it)"/><path d="M67.1 39.8 L116.5 68.3 L116.5 56.9 L67.1 28.4Z" fill="url(#il)"/><path d="M132.9 58.8 L116.5 68.3 L116.5 56.9 L132.9 47.4Z" fill="url(#ir)"/><path d="M67.1 28.4 L116.5 56.9 L100.0 66.4 L50.6 37.9Z" fill="url(#it)"/><path d="M50.6 49.3 L100.0 77.8 L100.0 66.4 L50.6 37.9Z" fill="url(#il)"/><path d="M116.5 68.3 L100.0 77.8 L100.0 66.4 L116.5 56.9Z" fill="url(#ir)"/><path d="M132.9 93.0 L154.3 105.3 L137.8 114.8 L116.5 102.5Z" fill="#f2c88f"/><path d="M116.5 113.9 L137.8 126.2 L137.8 114.8 L116.5 102.5Z" fill="url(#il)"/><path d="M154.3 116.8 L137.8 126.2 L137.8 114.8 L154.3 105.3Z" fill="url(#ir)"/></g><g transform="translate(150.2 118.2) rotate(-8)"><path d="M-2 -8c6-3 14-3 20 0l22 8c6 2 9 8 6 13l-8 14c-3 5-9 7-14 5l-26-10c-4-2-6-6-5-10" fill="#f3c7a0" stroke="#a7684a" stroke-width="2"/><path d="M-6 -4c6 0 12 1 16 4M-6 6c6 0 12 1 16 3" stroke="#a7684a" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg>
     <ul class="checks">
-      <li><i data-ic="check"></i>Bir blok seçin</li>
-      <li><i data-ic="check"></i>Yavaşça çekin</li>
-      <li><i data-ic="check"></i>Kuleyi devirmeyin</li>
+      <li><i data-ic="check"></i><span data-i="help1">Bir blok seçin</span></li>
+      <li><i data-ic="check"></i><span data-i="help2">Yavaşça çekin</span></li>
+      <li><i data-ic="check"></i><span data-i="help3">Kuleyi devirmeyin</span></li>
     </ul>
-    <button class="btn or" data-go="menu" style="max-width:240px;margin:14px auto 0">Geri</button>
+    <button class="btn or" data-go="menu" style="max-width:240px;margin:14px auto 0"><span data-i="back">Geri</span></button>
   </div>
 </section>
 
 <!-- 5/6. Oyun ekranı -->
 <div id="hud">
   <div class="hrow top">
-    <div class="chip"><div class="av p0" id="hav"><i data-ic="user"></i></div><div><small id="hname">Sen</small><strong id="hscore">0</strong></div></div>
-    <div class="chip" id="tm"><div><small id="hlab" style="display:none">Süre</small><strong id="htime">00:00</strong></div></div>
+    <div class="chip"><div class="av p0" id="hav"><i data-ic="user"></i></div><div><small id="hname"><span data-i="you">Sen</span></small><strong id="hscore">0</strong></div></div>
+    <div class="chip" id="tm"><div><small id="hlab" style="display:none"><span data-i="time">Süre</span></small><strong id="htime">00:00</strong></div></div>
   </div>
   <div class="hrow bot">
-    <button id="pz" aria-label="Duraklat"><i data-ic="pause"></i></button>
-    <div id="hint"><svg viewBox="0 0 96 30" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h20M6 15l6-6M6 15l6 6M90 15H70M90 15l-6-6M90 15l-6 6"/><path d="M44 16V6a2.5 2.5 0 0 1 5 0v8m0-2a2.5 2.5 0 0 1 5 0v3m0-1a2.5 2.5 0 0 1 5 0v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-6-3l-4-5a2.3 2.3 0 0 1 3.5-3l2.5 3" fill="rgba(255,255,255,.15)"/></svg><span id="hintt">Blok seç ve çek</span></div>
-    <div class="chip" id="nx"><div><small>Sıradaki:</small><b id="nxn">Oyuncu 2</b></div><div class="av p1" id="nxa"><i data-ic="user"></i></div></div>
+    <button id="pz" aria-label="Duraklat" data-ia="pause"><i data-ic="pause"></i></button>
+    <div id="hint"><svg viewBox="0 0 96 30" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h20M6 15l6-6M6 15l6 6M90 15H70M90 15l-6-6M90 15l-6 6"/><path d="M44 16V6a2.5 2.5 0 0 1 5 0v8m0-2a2.5 2.5 0 0 1 5 0v3m0-1a2.5 2.5 0 0 1 5 0v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-6-3l-4-5a2.3 2.3 0 0 1 3.5-3l2.5 3" fill="rgba(255,255,255,.15)"/></svg><span id="hintt"><span data-i="h_pick">Blok seç ve çek</span></span></div>
+    <div class="chip" id="nx"><div><small><span data-i="next">Sıradaki:</span></small><b id="nxn"><span data-i="player2">Oyuncu 2</span></b></div><div class="av p1" id="nxa"><i data-ic="user"></i></div></div>
   </div>
 </div>
-<button class="rot" id="rotl" aria-label="Kuleyi sola döndür"><i data-ic="rotl"></i></button><button class="rot" id="rotr" aria-label="Kuleyi sağa döndür"><i data-ic="rotr"></i></button>
+<button class="rot" id="rotl" aria-label="Kuleyi sola döndür" data-ia="rotl"><i data-ic="rotl"></i></button><button class="rot" id="rotr" aria-label="Kuleyi sağa döndür" data-ia="rotr"><i data-ic="rotr"></i></button>
 <div id="toast"></div>
 
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","rapier":"./vendor/rapier3d-compat.es.js","peerjs":"./vendor/peerjs.min.mjs"}}</script>
@@ -345,30 +347,42 @@ const IC={
   [0,1,2,3,4,5].map(i=>{const d=115+i*25,a=d*Math.PI/180,x=12+10.5*Math.cos(a),y=10.5+8.5*Math.sin(a),f=n=>n.toFixed(2);return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="1" ry="2.3" transform="rotate(${d} ${f(x)} ${f(y)})"/><ellipse cx="${f(24-x)}" cy="${f(y)}" rx="1" ry="2.3" transform="rotate(${180-d} ${f(24-x)} ${f(y)})"/>`}).join('')+
   '</g><path d="M7 3h10v5.5a5 5 0 0 1-10 0z" fill="url(#tg)"/><path d="M7 4.5H5a2.5 2.5 0 0 0 2.4 3.8M17 4.5h2a2.5 2.5 0 0 1-2.4 3.8" fill="none" stroke="#ffc52e" stroke-width="1.3"/><rect x="11" y="13" width="2" height="3" fill="#e8a218"/><rect x="8.5" y="16" width="7" height="2.4" rx=".6" fill="url(#tg)"/><path d="M9.5 4.5v4" stroke="#fff8d0" stroke-width=".8" opacity=".8"/></g>'
 };
-let icN=0;for(const el of $$('[data-ic]')){const k=++icN;el.outerHTML=`<svg class="${el.className}" style="${el.getAttribute('style')||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[el.dataset.ic].replace(/id="(\w+)"/g,`id="$1${k}"`).replace(/url\(#(\w+)\)/g,`url(#$1${k})`)}</svg>`}
+let icN=0;for(const el of $$('[data-ic]')){const k=++icN;el.outerHTML=`<svg data-icn="${el.dataset.ic}" class="${el.className}" style="${el.getAttribute('style')||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[el.dataset.ic].replace(/id="(\w+)"/g,`id="$1${k}"`).replace(/url\(#(\w+)\)/g,`url(#$1${k})`)}</svg>`}
 
 // ---------- storage / settings ----------
 const store={get(k,d){try{const v=localStorage.getItem('bk_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bk_'+k,JSON.stringify(v))}catch(e){}}};
 // every stored value is checked: a corrupt or edited record falls back to defaults instead of breaking the game
 const PH_MAX=20000,okPhoto=p=>typeof p==='string'&&p.length<=PH_MAX&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
 const cleanName=v=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f<>]/g,'').trim().slice(0,12):'';
-const S={sound:true,music:true,vib:true,hq:true,turn:0,name:'',av:'m',photo:'',stack:true,guest:''};
+const S={sound:true,music:true,vib:true,hq:true,turn:0,name:'',av:'m',photo:'',stack:true,guest:'',lang:''};
 {const v=store.get('set',null);if(v&&typeof v==='object'&&!Array.isArray(v)){
  for(const k of ['sound','music','vib','hq','stack'])if(typeof v[k]==='boolean')S[k]=v[k];
  if(v.turn===30||v.turn===60)S.turn=v.turn;S.name=cleanName(v.name);
  if(okPhoto(v.photo))S.photo=v.photo;if(v.av==='m'||v.av==='f'||(v.av==='photo'&&S.photo))S.av=v.av;
- if(typeof v.guest==='string'&&/^Misafir\d{4}$/.test(v.guest))S.guest=v.guest}}
+ if(typeof v.guest==='string'&&/^Misafir\d{4}$/.test(v.guest))S.guest=v.guest;if(['tr','en','de','fr','es','ar'].includes(v.lang))S.lang=v.lang}}
 if(S.name==='Sen')S.name='';if(!S.guest)S.guest='Misafir'+(1000+Math.floor(Math.random()*9000));store.set('set',S);
 const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 function getScores(){const v=store.get('scores',{}),o={};if(!v||typeof v!=='object'||Array.isArray(v))return o;
  for(const k of ['kolay','orta','zor'])if(Array.isArray(v[k]))o[k]=v[k].filter(x=>x&&int(x.s,1,9999)).map(x=>({s:x.s,n:cleanName(x.n),d:typeof x.d==='string'?x.d.slice(0,12):''})).sort((a,b)=>b.s-a.s).slice(0,10);return o}
-function getOpp(){const v=store.get('opp',[]);return Array.isArray(v)?v.filter(x=>x&&typeof x.n==='string').map(x=>({n:cleanName(x.n)||'Rakip',w:int(x.w,0,1e6)?x.w:0,l:int(x.l,0,1e6)?x.l:0})).slice(-50):[]}
-const myName=()=>S.name||S.guest;
+function getOpp(){const v=store.get('opp',[]);return Array.isArray(v)?v.filter(x=>x&&typeof x.n==='string').map(x=>({n:cleanName(x.n)||t('opp'),w:int(x.w,0,1e6)?x.w:0,l:int(x.l,0,1e6)?x.l:0})).slice(-50):[]}
+// ---------- languages ----------
+const LANGS=['tr','en','de','fr','es','ar'];
+const TX={"load":["Yükleniyor…","Loading…","Wird geladen…","Chargement…","Cargando…","جارٍ التحميل…"],"tagline":["Kuleyi Dengele,<br>Zaferi Yakala!","Balance the Tower,<br>Grab the Win!","Halte den Turm,<br>hol dir den Sieg!","Équilibre la tour,<br>décroche la victoire !","¡Equilibra la torre,<br>alcanza la victoria!","وازِن البرج،<br>واخطف الفوز!"],"start":["Başla","Start","Start","Jouer","Empezar","ابدأ"],"settings":["Ayarlar","Settings","Einstellungen","Paramètres","Ajustes","الإعدادات"],"scores":["Skorlar","Scores","Punkte","Scores","Puntuaciones","النتائج"],"single":["Tek Oyuncu","Single Player","Einzelspieler","Solo","Un jugador","لاعب واحد"],"multi":["Çok Oyunculu","Multiplayer","Mehrspieler","Multijoueur","Multijugador","عدة لاعبين"],"online":["Online Oyun","Online Game","Online-Spiel","Partie en ligne","Juego en línea","لعب عبر الإنترنت"],"back":["Geri","Back","Zurück","Retour","Atrás","رجوع"],"singleIntro":["Kendi rekorunu kır!<br>Kaç blok çekebileceğini gör.","Beat your own record!<br>See how many blocks you can pull.","Knack deinen Rekord!<br>Wie viele Blöcke schaffst du?","Bats ton record !<br>Combien de blocs peux-tu retirer ?","¡Supera tu récord!<br>Mira cuántos bloques puedes sacar.","حطّم رقمك القياسي!<br>كم قطعة تستطيع أن تسحب؟"],"d_kolay":["Kolay","Easy","Leicht","Facile","Fácil","سهل"],"d_orta":["Orta","Medium","Mittel","Moyen","Medio","متوسط"],"d_zor":["Zor","Hard","Schwer","Difficile","Difícil","صعب"],"i_kolay":["Her sırada gevşek blok var","Every row has loose blocks","Jede Reihe hat lockere Blöcke","Chaque rangée a des blocs libres","Cada fila tiene bloques sueltos","في كل صف قطع مرتخية"],"i_orta":["Bazı sıralar tamamen sıkı","Some rows are fully tight","Manche Reihen sitzen ganz fest","Certaines rangées sont bien serrées","Algunas filas están muy apretadas","بعض الصفوف مشدودة تمامًا"],"i_zor":["Çok sıkı sıra, daha kaygan","Many tight rows, more slippery","Viele feste Reihen, rutschiger","Rangées très serrées, plus glissant","Muchas filas apretadas, más resbaladizo","صفوف مشدودة كثيرة وانزلاق أكبر"],"perTurn":[" · sıra başına {s} sn"," · {s} s per turn"," · {s} s pro Zug"," · {s} s par tour"," · {s} s por turno"," · {s} ث لكل دور"],"pulled":["Çekilen blok","Pulled block","Gezogener Block","Bloc retiré","Bloque sacado","القطعة المسحوبة"],"pulledHost":["Çekilen blok (odayı kuranın seçimi geçerli)","Pulled block (the host’s choice applies)","Gezogener Block (es gilt die Wahl des Gastgebers)","Bloc retiré (le choix de l’hôte s’applique)","Bloque sacado (vale la elección del anfitrión)","القطعة المسحوبة (يُطبَّق اختيار المضيف)"],"stack":["Üste Ekle","On Top","Oben drauf","Sur le dessus","Arriba","فوق البرج"],"box":["Kutuya At","Into the Box","In die Kiste","Dans la boîte","A la caja","في الصندوق"],"samePhone":["Aynı Telefonda Oyna","Play on One Phone","Auf einem Handy spielen","Jouer sur un téléphone","Jugar en un teléfono","العب على هاتف واحد"],"friendOnline":["Arkadaşınla Online Oyna","Play Online with a Friend","Online mit Freund spielen","Jouer en ligne avec un ami","Jugar en línea con un amigo","العب مع صديق عبر الإنترنت"],"yourTurnH":["Sıra Sende!","Your Turn!","Du bist dran!","À toi de jouer !","¡Tu turno!","دورك!"],"yourTurn":["Sıra sende!","Your turn!","Du bist dran!","À toi !","¡Tu turno!","دورك!"],"player2":["Oyuncu 2","Player 2","Spieler 2","Joueur 2","Jugador 2","اللاعب 2"],"cont":["Devam Et","Continue","Weiter","Continuer","Continuar","متابعة"],"searching":["Rakip Aranıyor…","Finding an opponent…","Suche Gegner…","Recherche d’un adversaire…","Buscando rival…","جارٍ البحث عن منافس…"],"pleaseWait":["Lütfen bekleyin","Please wait","Bitte warten","Patiente un instant","Espera, por favor","يُرجى الانتظار"],"retry":["Tekrar Dene","Try Again","Erneut versuchen","Réessayer","Reintentar","حاول مجددًا"],"cancel":["İptal","Cancel","Abbrechen","Annuler","Cancelar","إلغاء"],"playFriend":["Arkadaşınla Oyna","Play with a Friend","Mit Freund spielen","Jouer avec un ami","Jugar con un amigo","العب مع صديق"],"mkroom":["Oda Kur","Create Room","Raum erstellen","Créer un salon","Crear sala","أنشئ غرفة"],"orCode":["ya da arkadaşının oda kodunu gir","or enter your friend’s room code","oder gib den Raumcode deines Freundes ein","ou saisis le code du salon de ton ami","o escribe el código de sala de tu amigo","أو أدخل رمز غرفة صديقك"],"roomCode":["Oda kodu","Room code","Raumcode","Code du salon","Código de sala","رمز الغرفة"],"join":["Katıl","Join","Beitreten","Rejoindre","Unirse","انضم"],"yourCode":["Oda kodun","Your room code","Dein Raumcode","Ton code de salon","Tu código de sala","رمز غرفتك"],"codeHelp":["Arkadaşın Çok Oyunculu → Arkadaşınla Online Oyna ekranında bu kodu girsin.","Your friend enters this code under Multiplayer → Play Online with a Friend.","Dein Freund gibt den Code unter Mehrspieler → Online mit Freund spielen ein.","Ton ami saisit ce code dans Multijoueur → Jouer en ligne avec un ami.","Tu amigo debe escribir este código en Multijugador → Jugar en línea con un amigo.","يُدخل صديقك هذا الرمز في: عدة لاعبين ← العب مع صديق عبر الإنترنت."],"paused":["Duraklatıldı","Paused","Pausiert","Pause","En pausa","متوقف مؤقتًا"],"restart":["Yeniden Başla","Restart","Neu starten","Recommencer","Reiniciar","إعادة البدء"],"mainMenu":["Ana Menü","Main Menu","Hauptmenü","Menu principal","Menú principal","القائمة الرئيسية"],"won":["Kazandın!","You Win!","Gewonnen!","Gagné !","¡Ganaste!","فزت!"],"lost":["Kaybettin","You Lose","Verloren","Perdu","Perdiste","خسرت"],"congrats":["Tebrikler!","Well done!","Glückwunsch!","Bravo !","¡Enhorabuena!","أحسنت!"],"total":["Toplam Skor","Total Score","Gesamtpunkte","Score total","Puntuación total","المجموع"],"again":["Tekrar Oyna","Play Again","Nochmal spielen","Rejouer","Jugar otra vez","العب مجددًا"],"sfx":["Ses Efektleri","Sound Effects","Soundeffekte","Effets sonores","Efectos de sonido","المؤثرات الصوتية"],"music":["Müzik","Music","Musik","Musique","Música","الموسيقى"],"vib":["Titreşim","Vibration","Vibration","Vibration","Vibración","الاهتزاز"],"lang":["Dil","Language","Sprache","Langue","Idioma","اللغة"],"gfx":["Grafik Kalitesi","Graphics","Grafik","Graphismes","Gráficos","جودة الرسوم"],"pulledRow":["Çekilen Blok","Pulled Block","Gezogener Block","Bloc retiré","Bloque sacado","القطعة المسحوبة"],"turnTime":["Sıra Süresi","Turn Time","Zugzeit","Temps par tour","Tiempo por turno","مدة الدور"],"howto":["Nasıl Oynanır?","How to Play","Spielanleitung","Comment jouer ?","¿Cómo se juega?","طريقة اللعب"],"open":["Aç","Open","Öffnen","Ouvrir","Abrir","افتح"],"pname":["Oyuncu Adı","Player Name","Spielername","Nom du joueur","Nombre","اسم اللاعب"],"avatar":["Avatar","Avatar","Avatar","Avatar","Avatar","الصورة الرمزية"],"privacy":["Gizlilik","Privacy","Datenschutz","Confidentialité","Privacidad","الخصوصية"],"privacyPolicy":["Gizlilik politikası","Privacy policy","Datenschutzerklärung","Politique de confidentialité","Política de privacidad","سياسة الخصوصية"],"read":["Oku","Read","Lesen","Lire","Leer","اقرأ"],"wipe":["Verilerimi Sil","Delete My Data","Meine Daten löschen","Effacer mes données","Borrar mis datos","احذف بياناتي"],"sure":["Emin misin? Tekrar dokun","Sure? Tap again","Sicher? Nochmal tippen","Sûr ? Touche encore","¿Seguro? Toca otra vez","متأكد؟ المس مجددًا"],"wiped":["Tüm verilerin silindi","All your data was deleted","Alle Daten wurden gelöscht","Toutes tes données ont été effacées","Se borraron todos tus datos","تم حذف كل بياناتك"],"topScores":["En Yüksek Skorlar","High Scores","Bestenliste","Meilleurs scores","Mejores puntuaciones","أعلى النتائج"],"general":["Genel","All","Alle","Général","General","الكل"],"friends":["Arkadaşlar","Friends","Freunde","Amis","Amigos","الأصدقاء"],"help1":["Bir blok seçin","Pick a block","Wähle einen Block","Choisis un bloc","Elige un bloque","اختر قطعة"],"help2":["Yavaşça çekin","Pull it out slowly","Zieh ihn langsam heraus","Retire-le doucement","Sácalo despacio","اسحبها ببطء"],"help3":["Kuleyi devirmeyin","Don’t knock the tower over","Wirf den Turm nicht um","Ne fais pas tomber la tour","No tires la torre","لا تُسقط البرج"],"you":["Sen","You","Du","Toi","Tú","أنت"],"time":["Süre","Time","Zeit","Temps","Tiempo","الوقت"],"pause":["Duraklat","Pause","Pause","Pause","Pausa","إيقاف مؤقت"],"next":["Sıradaki:","Next:","Als Nächstes:","Suivant :","Siguiente:","التالي:"],"rotl":["Kuleyi sola döndür","Turn tower left","Turm nach links drehen","Tourner la tour à gauche","Girar la torre a la izquierda","أدِر البرج لليسار"],"rotr":["Kuleyi sağa döndür","Turn tower right","Turm nach rechts drehen","Tourner la tour à droite","Girar la torre a la derecha","أدِر البرج لليمين"],"profile":["Oyuncu adı ve avatar","Player name and avatar","Spielername und Avatar","Nom et avatar","Nombre y avatar","الاسم والصورة الرمزية"],"pickPhoto":["Fotoğrafını seç","Choose your photo","Foto auswählen","Choisir ta photo","Elegir tu foto","اختر صورتك"],"male":["Erkek","Male","Männlich","Homme","Hombre","رجل"],"female":["Kadın","Female","Weiblich","Femme","Mujer","امرأة"],"noWebgl":["Bu cihazda 3B grafik (WebGL) açılamadı. Tarayıcını ya da Android System WebView uygulamasını güncelle.","3D graphics (WebGL) could not start on this device. Update your browser or the Android System WebView app.","3D-Grafik (WebGL) startet auf diesem Gerät nicht. Aktualisiere den Browser oder Android System WebView.","Les graphismes 3D (WebGL) ne démarrent pas sur cet appareil. Mets à jour ton navigateur ou Android System WebView.","Los gráficos 3D (WebGL) no se pueden iniciar en este dispositivo. Actualiza el navegador o Android System WebView.","تعذّر تشغيل الرسوم ثلاثية الأبعاد (WebGL) على هذا الجهاز. حدّث المتصفح أو تطبيق Android System WebView."],"physFail":["Fizik motoru yüklenemedi. Sayfayı yenileyin.","The physics engine could not load. Please reload.","Die Physik-Engine konnte nicht geladen werden. Bitte neu laden.","Le moteur physique n’a pas pu se charger. Recharge la page.","No se pudo cargar el motor de física. Recarga la página.","تعذّر تحميل محرك الفيزياء. أعد التحميل."],"h_wait":["Rakip oynuyor…","Opponent is playing…","Gegner ist dran…","L’adversaire joue…","Juega tu rival…","المنافس يلعب…"],"h_slide":["Yere dokun; basılı tutup kaydırabilirsin","Tap a spot; hold and slide to shift it","Tippe auf einen Platz; halten und schieben zum Verrücken","Touche un emplacement ; maintiens et glisse pour décaler","Toca un hueco; mantén y desliza para moverlo","المس مكانًا؛ اضغط مطولًا واسحب لتحريكها"],"h_place":["Bloğu koyacağın yere dokun","Tap where to put the block","Tippe, wohin der Block soll","Touche l’endroit où poser le bloc","Toca dónde poner el bloque","المس المكان الذي تضع فيه القطعة"],"h_carry":["Blok taşınıyor…","Moving the block…","Block wird bewegt…","Déplacement du bloc…","Moviendo el bloque…","جارٍ نقل القطعة…"],"h_settle":["Kule duruluyor…","Tower is settling…","Turm kommt zur Ruhe…","La tour se stabilise…","La torre se asienta…","البرج يستقر…"],"h_stuck":["Sıkışık blok! Zorlama","Stuck block! Don’t force it","Block klemmt! Nicht erzwingen","Bloc coincé ! Ne force pas","¡Bloque atascado! No lo fuerces","القطعة عالقة! لا تُجبرها"],"h_drag":["Ok yönünde sürükle","Drag along the arrow","In Pfeilrichtung ziehen","Glisse dans le sens de la flèche","Arrastra en la dirección de la flecha","اسحب باتجاه السهم"],"h_pick":["Blok seç ve çek","Pick a block and pull","Block wählen und ziehen","Choisis un bloc et tire","Elige un bloque y tira","اختر قطعة واسحبها"],"plusOne":["+1 blok","+1 block","+1 Block","+1 bloc","+1 bloque","+1 قطعة"],"twoStart":["{n} başlıyor. Kuleyi deviren kaybeder.","{n} starts. Whoever knocks the tower over loses.","{n} beginnt. Wer den Turm umwirft, verliert.","{n} commence. Qui fait tomber la tour perd.","Empieza {n}. Quien tire la torre pierde.","يبدأ {n}. من يُسقط البرج يخسر."],"handTurn":["Sıra: {n}. Telefonu ona ver.","{n}’s turn. Pass the phone.","{n} ist dran. Gib das Handy weiter.","Au tour de {n}. Passe le téléphone.","Turno de {n}. Pásale el teléfono.","دور {n}. أعطه الهاتف."],"oppLeftR":["Rakip oyundan ayrıldı.","Your opponent left the game.","Dein Gegner hat das Spiel verlassen.","Ton adversaire a quitté la partie.","Tu rival abandonó la partida.","غادر المنافس اللعبة."],"xFell":["{n} kuleyi devirdi. Tebrikler!","{n} knocked the tower over. Well done!","{n} hat den Turm umgeworfen. Glückwunsch!","{n} a fait tomber la tour. Bravo !","{n} tiró la torre. ¡Enhorabuena!","أسقط {n} البرج. أحسنت!"],"youFell":["Kuleyi devirdin. Bir dahaki sefere!","You knocked the tower over. Next time!","Du hast den Turm umgeworfen. Nächstes Mal!","Tu as fait tomber la tour. La prochaine fois !","Tiraste la torre. ¡La próxima vez!","أسقطت البرج. في المرة القادمة!"],"xTime":["{n} için süre doldu. Tebrikler!","{n} ran out of time. Well done!","{n} hat keine Zeit mehr. Glückwunsch!","{n} n’a plus de temps. Bravo !","A {n} se le acabó el tiempo. ¡Enhorabuena!","انتهى وقت {n}. أحسنت!"],"yourTime":["Süren doldu.","You ran out of time.","Deine Zeit ist um.","Ton temps est écoulé.","Se te acabó el tiempo.","انتهى وقتك."],"pulledBlocks":["Çekilen bloklar","Blocks pulled","Gezogene Blöcke","Blocs retirés","Bloques sacados","القطع المسحوبة"],"xWon":["{n} Kazandı!","{n} Wins!","{n} gewinnt!","{n} gagne !","¡Gana {n}!","فاز {n}!"],"towerFell":["Kule Devrildi!","The Tower Fell!","Der Turm ist umgefallen!","La tour est tombée !","¡La torre cayó!","سقط البرج!"],"timeUp":["Süre Doldu!","Time’s Up!","Zeit abgelaufen!","Temps écoulé !","¡Se acabó el tiempo!","انتهى الوقت!"],"newRec":["Yeni rekor! Tebrikler!","New record! Well done!","Neuer Rekord! Glückwunsch!","Nouveau record ! Bravo !","¡Nuevo récord! ¡Enhorabuena!","رقم قياسي جديد! أحسنت!"],"higher":["Bir dahakine daha yükseğe!","Go higher next time!","Nächstes Mal höher!","Plus haut la prochaine fois !","¡La próxima, más alto!","أعلى في المرة القادمة!"],"tryAgain":["Bir daha dene!","Try again!","Versuch es nochmal!","Réessaie !","¡Inténtalo otra vez!","حاول مجددًا!"],"record":["{d} rekoru: {s}","{d} record: {s}","Rekord {d}: {s}","Record {d} : {s}","Récord {d}: {s}","الرقم القياسي ({d}): {s}"],"stuckToast":["Bu blok sıkışık, başka blok dene","This block is stuck, try another one","Dieser Block klemmt, nimm einen anderen","Ce bloc est coincé, essaie-en un autre","Este bloque está atascado, prueba otro","هذه القطعة عالقة، جرّب غيرها"],"topLocked":["Üst sıralardan blok alınamaz","You can’t take blocks from the top rows","Aus den oberen Reihen darfst du nichts nehmen","On ne peut pas prendre les blocs du haut","No se pueden sacar bloques de las filas de arriba","لا يمكن سحب قطع من الصفوف العليا"],"cantConnect":["Bağlanılamadı","Couldn’t connect","Keine Verbindung","Connexion impossible","No se pudo conectar","تعذّر الاتصال"],"checkNet":["İnternet bağlantını kontrol edip tekrar dene.","Check your internet connection and try again.","Prüfe deine Internetverbindung und versuch es erneut.","Vérifie ta connexion internet et réessaie.","Revisa tu conexión a internet e inténtalo otra vez.","تحقّق من اتصالك بالإنترنت وحاول مجددًا."],"noOpp":["Rakip bulunamadı","No opponent found","Kein Gegner gefunden","Aucun adversaire trouvé","No se encontró rival","لم يُعثر على منافس"],"noOppS":["Şu an çevrimiçi rakip yok. Biraz sonra tekrar dene ya da arkadaşınla oda kur.","No one is online right now. Try again later or create a room with a friend.","Gerade ist niemand online. Versuch es später oder erstelle einen Raum mit einem Freund.","Personne n’est en ligne pour l’instant. Réessaie plus tard ou crée un salon avec un ami.","Ahora no hay nadie en línea. Inténtalo más tarde o crea una sala con un amigo.","لا يوجد أحد متصل الآن. حاول لاحقًا أو أنشئ غرفة مع صديق."],"roomMaking":["Oda kuruluyor…","Creating room…","Raum wird erstellt…","Création du salon…","Creando sala…","جارٍ إنشاء الغرفة…"],"netErr":["Bağlanılamadı. İnternetini kontrol et.","Couldn’t connect. Check your internet.","Keine Verbindung. Prüfe dein Internet.","Connexion impossible. Vérifie ton internet.","No se pudo conectar. Revisa tu internet.","تعذّر الاتصال. تحقّق من الإنترنت."],"lostRoom":["Bağlantı koptu. İnternetini kontrol edip tekrar oda kur.","Connection lost. Check your internet and create the room again.","Verbindung verloren. Prüfe dein Internet und erstelle den Raum neu.","Connexion perdue. Vérifie ton internet et recrée le salon.","Se perdió la conexión. Revisa tu internet y vuelve a crear la sala.","انقطع الاتصال. تحقّق من الإنترنت وأنشئ الغرفة مجددًا."],"waitFriend":["Arkadaşın bekleniyor…","Waiting for your friend…","Warte auf deinen Freund…","En attente de ton ami…","Esperando a tu amigo…","بانتظار صديقك…"],"enter4":["4 haneli kodu gir.","Enter the 4-digit code.","Gib den 4-stelligen Code ein.","Saisis le code à 4 chiffres.","Escribe el código de 4 cifras.","أدخل الرمز المكوّن من 4 أرقام."],"connecting":["Bağlanıyor…","Connecting…","Verbinde…","Connexion…","Conectando…","جارٍ الاتصال…"],"noRoom":["Bu kodla oda bulunamadı.","No room found with this code.","Kein Raum mit diesem Code gefunden.","Aucun salon avec ce code.","No hay ninguna sala con este código.","لا توجد غرفة بهذا الرمز."],"failRetry":["Bağlanılamadı, tekrar dene.","Couldn’t connect, try again.","Keine Verbindung, versuch es erneut.","Connexion impossible, réessaie.","No se pudo conectar, inténtalo otra vez.","تعذّر الاتصال، حاول مجددًا."],"found":["Rakip bulundu!","Opponent found!","Gegner gefunden!","Adversaire trouvé !","¡Rival encontrado!","تم العثور على منافس!"],"starting":["Oyun başlıyor…","Game is starting…","Spiel startet…","La partie commence…","Empieza la partida…","تبدأ اللعبة…"],"connected":["Bağlandı! Oyun başlıyor…","Connected! Game is starting…","Verbunden! Spiel startet…","Connecté ! La partie commence…","¡Conectado! Empieza la partida…","تم الاتصال! تبدأ اللعبة…"],"xStarts":["{n} başlıyor","{n} starts","{n} beginnt","{n} commence","Empieza {n}","يبدأ {n}"],"oppLeft":["Rakip oyundan ayrıldı","Your opponent left","Gegner hat verlassen","L’adversaire est parti","Tu rival se fue","غادر المنافس"],"connLost":["Bağlantı koptu","Connection lost","Verbindung verloren","Connexion perdue","Se perdió la conexión","انقطع الاتصال"],"tryAgainS":["Tekrar dene.","Try again.","Versuch es erneut.","Réessaie.","Inténtalo otra vez.","حاول مجددًا."],"connLostDot":["Bağlantı koptu.","Connection lost.","Verbindung verloren.","Connexion perdue.","Se perdió la conexión.","انقطع الاتصال."],"oppGone":["Rakip ayrıldı","Opponent left","Gegner ist weg","L’adversaire est parti","El rival se fue","غادر المنافس"],"rematch":["Rakibe yeni oyun isteği gönderildi","Rematch request sent","Revanche-Anfrage gesendet","Demande de revanche envoyée","Solicitud de revancha enviada","تم إرسال طلب مباراة جديدة"],"high":["Yüksek","High","Hoch","Élevée","Alta","عالية"],"low":["Düşük","Low","Niedrig","Basse","Baja","منخفضة"],"none":["Yok","Off","Aus","Aucun","No","بلا"],"sec":["{s} sn","{s} s","{s} s","{s} s","{s} s","{s} ث"],"notImg":["Bu dosya bir resim değil ya da çok büyük","This file is not an image or is too large","Diese Datei ist kein Bild oder zu groß","Ce fichier n’est pas une image ou est trop lourd","Este archivo no es una imagen o es demasiado grande","هذا الملف ليس صورة أو أنه كبير جدًا"],"imgBad":["Resim kullanılamadı","This image can’t be used","Dieses Bild geht nicht","Impossible d’utiliser cette image","No se puede usar esta imagen","تعذّر استخدام الصورة"],"imgFail":["Resim açılamadı","Couldn’t open the image","Bild konnte nicht geöffnet werden","Impossible d’ouvrir l’image","No se pudo abrir la imagen","تعذّر فتح الصورة"],"noOnline":["Henüz online maç yok. Online oyna, rakiplerin burada görünsün.","No online matches yet. Play online and your opponents will show up here.","Noch keine Online-Spiele. Spiel online, dann erscheinen deine Gegner hier.","Aucune partie en ligne. Joue en ligne pour voir tes adversaires ici.","Aún no hay partidas en línea. Juega en línea y tus rivales aparecerán aquí.","لا مباريات عبر الإنترنت بعد. العب ليظهر منافسوك هنا."],"noScores":["Henüz skor yok. İlk rekoru sen kır!","No scores yet. Set the first record!","Noch keine Punkte. Stell den ersten Rekord auf!","Pas encore de score. Établis le premier record !","Aún no hay puntuaciones. ¡Marca el primer récord!","لا نتائج بعد. سجّل أول رقم قياسي!"],"onlineTag":["online","online","online","en ligne","en línea","عبر الإنترنت"],"opp":["Rakip","Opponent","Gegner","Adversaire","Rival","المنافس"],"guest":["Misafir","Guest","Gast","Invité","Invitado","ضيف"],"langName":["Türkçe","English","Deutsch","Français","Español","العربية"]};
+// first start: the phone's language if we have it, otherwise English
+const LANG0=(()=>{for(const l of (navigator.languages||[navigator.language||'']))if(l&&LANGS.includes(l.slice(0,2).toLowerCase()))return l.slice(0,2).toLowerCase();return 'en'})();
+let LANG=S.lang||LANG0;
+const t=(k,v)=>{const r=TX[k];let s=r?r[LANGS.indexOf(LANG)]:k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
+const LOC={tr:'tr-TR',en:'en-GB',de:'de-DE',fr:'fr-FR',es:'es-ES',ar:'ar'};
+function applyLang(){const h=document.documentElement;h.lang=LANG;h.dir=LANG==='ar'?'rtl':'ltr';
+ for(const el of $$('[data-i]'))el.innerHTML=t(el.dataset.i);for(const el of $$('[data-ia]'))el.setAttribute('aria-label',t(el.dataset.ia))}
+applyLang();
+const guestName=()=>t('guest')+S.guest.slice(-4);
+const myName=()=>S.name||guestName();
 const save=()=>store.set('set',S);
 // ---------- avatars (ready-made; more can be added later as rewards / purchases) ----------
 const AV={
- m:{name:'Erkek',svg:'<svg class="avs" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#4aa6ff"/><path d="M9 64c2-12 10-17 23-17s21 5 23 17z" fill="#1f4f99"/><path d="M26 42h12v7c-4 3-8 3-12 0z" fill="#e0ad86"/><ellipse cx="18.8" cy="31" rx="3" ry="4" fill="#eab58f"/><ellipse cx="45.2" cy="31" rx="3" ry="4" fill="#eab58f"/><ellipse cx="32" cy="30" rx="13" ry="15" fill="#f2c29b"/><path d="M18.6 29c-1.6-12 5.4-18 13.6-18 8.6 0 15 6 13.2 18-1.6-5-3.6-8.4-6.6-9.6-4.6 3.4-11.6 4.6-20.2 9.6z" fill="#3b2314"/><circle cx="26.5" cy="31" r="1.9" fill="#2a1a10"/><circle cx="37.5" cy="31" r="1.9" fill="#2a1a10"/><path d="M23.4 26.6q3-2 6 0M34.6 26.6q3-2 6 0" stroke="#3b2314" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M27 37.2q5 4 10 0" stroke="#a0522d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'},
- f:{name:'Kadın',svg:'<svg class="avs" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#ff8fb1"/><path d="M16 33c-2-15 6-23 16-23s18 8 16 23c0 8 2 14 5 19H11c3-5 5-11 5-19z" fill="#6b3418"/><path d="M11 64c2-11 9-16 21-16s19 5 21 16z" fill="#c2185b"/><path d="M27 42h10v7c-3 2.6-7 2.6-10 0z" fill="#e0ad86"/><ellipse cx="32" cy="31" rx="12.5" ry="14.5" fill="#f5c9a5"/><path d="M19.4 31c-.6-10.6 5.4-16.6 12.6-16.6s13.4 6 12.8 15.4c-6.4-1-11.4-4.4-14-9.4-2 5-6 8.6-11.4 10.6z" fill="#7a3d1c"/><circle cx="26.8" cy="32" r="1.9" fill="#2a1a10"/><circle cx="37.2" cy="32" r="1.9" fill="#2a1a10"/><path d="M24.4 30.4l-1.6-1.2M39.6 30.4l1.6-1.2" stroke="#2a1a10" stroke-width="1.2" stroke-linecap="round"/><circle cx="24.4" cy="36.6" r="2.4" fill="#ff7a9a" opacity=".45"/><circle cx="39.6" cy="36.6" r="2.4" fill="#ff7a9a" opacity=".45"/><path d="M28.4 38.6q3.6 3 7.2 0" stroke="#d6336c" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>'}};
+ m:{name:'male',svg:'<svg class="avs" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#4aa6ff"/><path d="M9 64c2-12 10-17 23-17s21 5 23 17z" fill="#1f4f99"/><path d="M26 42h12v7c-4 3-8 3-12 0z" fill="#e0ad86"/><ellipse cx="18.8" cy="31" rx="3" ry="4" fill="#eab58f"/><ellipse cx="45.2" cy="31" rx="3" ry="4" fill="#eab58f"/><ellipse cx="32" cy="30" rx="13" ry="15" fill="#f2c29b"/><path d="M18.6 29c-1.6-12 5.4-18 13.6-18 8.6 0 15 6 13.2 18-1.6-5-3.6-8.4-6.6-9.6-4.6 3.4-11.6 4.6-20.2 9.6z" fill="#3b2314"/><circle cx="26.5" cy="31" r="1.9" fill="#2a1a10"/><circle cx="37.5" cy="31" r="1.9" fill="#2a1a10"/><path d="M23.4 26.6q3-2 6 0M34.6 26.6q3-2 6 0" stroke="#3b2314" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M27 37.2q5 4 10 0" stroke="#a0522d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'},
+ f:{name:'female',svg:'<svg class="avs" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#ff8fb1"/><path d="M16 33c-2-15 6-23 16-23s18 8 16 23c0 8 2 14 5 19H11c3-5 5-11 5-19z" fill="#6b3418"/><path d="M11 64c2-11 9-16 21-16s19 5 21 16z" fill="#c2185b"/><path d="M27 42h10v7c-3 2.6-7 2.6-10 0z" fill="#e0ad86"/><ellipse cx="32" cy="31" rx="12.5" ry="14.5" fill="#f5c9a5"/><path d="M19.4 31c-.6-10.6 5.4-16.6 12.6-16.6s13.4 6 12.8 15.4c-6.4-1-11.4-4.4-14-9.4-2 5-6 8.6-11.4 10.6z" fill="#7a3d1c"/><circle cx="26.8" cy="32" r="1.9" fill="#2a1a10"/><circle cx="37.2" cy="32" r="1.9" fill="#2a1a10"/><path d="M24.4 30.4l-1.6-1.2M39.6 30.4l1.6-1.2" stroke="#2a1a10" stroke-width="1.2" stroke-linecap="round"/><circle cx="24.4" cy="36.6" r="2.4" fill="#ff7a9a" opacity=".45"/><circle cx="39.6" cy="36.6" r="2.4" fill="#ff7a9a" opacity=".45"/><path d="M28.4 38.6q3.6 3 7.2 0" stroke="#d6336c" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>'}};
 const myProf=()=>({n:myName(),av:S.av,ph:S.av==='photo'?S.photo:''});
 function avHTML(pr){if(pr&&pr.av==='photo'&&okPhoto(pr.ph))return `<img alt="" src="${pr.ph}">`;return (AV[pr&&pr.av]||AV.m).svg}
 function setAv(el,pr){el.innerHTML=avHTML(pr)}
@@ -421,7 +435,7 @@ function tone(f,t,d,v,type){const a=ac,o=a.createOscillator(),g=a.createGain();o
 
 // ---------- three ----------
 const canvas=$('#c');
-const renderer=(()=>{try{return new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('#lmsg').textContent='Bu cihazda 3B grafik (WebGL) açılamadı. Tarayıcını ya da Android System WebView uygulamasını güncelle.';throw e}})();
+const renderer=(()=>{try{return new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('#lmsg').textContent=t('noWebgl');throw e}})();
 // GPU memory pressure can drop the WebGL context; three.js rebuilds it on restore, the game is paused meanwhile
 canvas.addEventListener('webglcontextlost',()=>{try{window.kulegoPause&&window.kulegoPause()}catch(e){}});
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -523,14 +537,14 @@ function lockedFrom(){const t=topLevel();return levels[t].length<3?t-1:t}
 const tv=new THREE.Vector3(),tq=new THREE.Quaternion();
 function pos(b){const t=b.body.translation();return tv.set(t.x,t.y,t.z)}
 
-let P=[{n:'',av:'m'},{n:'Rakip',av:'f'}];
+let P=[{n:'',av:'m'},{n:'',av:'f'}];
 const pname=i=>P[i].n;
 function startGame(m,dk,sd,stk,ts){hideGhosts();aim=null;touched.clear();mode=m;diff=dk;turnSec=ts!=null?ts:S.turn;turnNo=0;build(dk,sd);stackMode=stk!=null?stk:S.stack;boxGrp.visible=!stackMode;
- if(m!=='net')P=[myProf(),{n:'Rakip',av:S.av==='f'?'m':'f'}];cur=0;scores=[0,0];drag=carry=null;loser=-1;gameTime=0;
+ if(m!=='net')P=[myProf(),{n:t('opp'),av:S.av==='f'?'m':'f'}];cur=0;scores=[0,0];drag=carry=null;loser=-1;gameTime=0;
  camT.y=NL*H*.47;theta=.6;R=baseR*(stackMode?1.22:1.34);
  if(mode==='two'){showHand(true)}else if(mode!=='net'){beginTurn()}}
 function clearTouched(){for(const b of touched)b.home=null;touched.clear()}
-function beginTurn(){clearTouched();timeLeft=turnSec;state='play';show('game');updHud();if(mode==='net')toast('Sıra sende!')}
+function beginTurn(){clearTouched();timeLeft=turnSec;state='play';show('game');updHud();if(mode==='net')toast(t('yourTurn'))}
 function waitTurn(){timeLeft=turnSec;waitT=performance.now();state='wait';drag=null;setSel(null);show('game');updHud()}
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
 function updHud(){
@@ -540,17 +554,17 @@ function updHud(){
  $('#nx').style.visibility=two?'visible':'hidden';$('#nxn').textContent=pname(1-cur);$('#nxa').className='av p'+(1-cur);
  if(turnSec){const s=Math.max(0,Math.ceil(timeLeft));$('#hlab').style.display='block';$('#htime').textContent=mmss(s);$('#tm').classList.toggle('warn',s<=10)}
  else{$('#hlab').style.display='none';$('#htime').textContent=mmss(gameTime);$('#tm').classList.remove('warn')}
- $('#hintt').textContent=state==='wait'?'Rakip oynuyor…':state==='place'?(DIFF[diff].slide?'Yere dokun; basılı tutup kaydırabilirsin':'Bloğu koyacağın yere dokun'):state==='carry'?'Blok taşınıyor…':state==='settle'?'Kule duruluyor…':(drag&&drag.stuck>.25?'Sıkışık blok! Zorlama':sel?'Ok yönünde sürükle':'Blok seç ve çek');
+ $('#hintt').textContent=t(state==='wait'?'h_wait':state==='place'?(DIFF[diff].slide?'h_slide':'h_place'):state==='carry'?'h_carry':state==='settle'?'h_settle':(drag&&drag.stuck>.25?'h_stuck':sel?'h_drag':'h_pick'));
 }
 function showHand(first){state='handoff';
  $('#hn0').classList.toggle('cur',cur===0);$('#hn1').classList.toggle('cur',cur===1);
  $('#hsc').textContent=first?'':`Skor: ${scores[0]} – ${scores[1]}`;
- setAv($('#hv0'),P[0]);setAv($('#hv1'),P[1]);$('#hn0').textContent=pname(0);$('#hn1').textContent=pname(1);$('#hmsg').textContent=first?`${pname(0)} başlıyor. Kuleyi deviren kaybeder.`:`Sıra: ${pname(cur)}. Telefonu ona ver.`;
+ setAv($('#hv0'),P[0]);setAv($('#hv1'),P[1]);$('#hn0').textContent=pname(0);$('#hn1').textContent=pname(1);$('#hmsg').textContent=first?t('twoStart',{n:pname(0)}):t('handTurn',{n:pname(cur)});
  show('hand')}
 
 function endTurn(){scores[cur]++;knock(700,.06,.25);
  if(mode==='net'){netSend({t:'turn',n:++turnNo,p:poses(true),lv:blocks.map(b=>[b.level,b.slot==null?-1:b.slot]),sc:scores,gt:gameTime});cur=1-cur;rp=null;waitTurn()}
- else if(mode==='two'){cur=1-cur;showHand(false)}else{toast('+1 blok');beginTurn()}}
+ else if(mode==='two'){cur=1-cur;showHand(false)}else{toast(t('plusOne'));beginTurn()}}
 function gameOver(why){if(state==='over')return;state='over';overT=0;reason=why;loser=cur;drag=null;
  if(mode==='net'&&cur===netMe&&why!=='left')netSend({t:'over',r:why});
  if(why==='fall'){crash();vib([80,40,160])}else{knock(200,.3,.4);vib(200)}
@@ -560,16 +574,16 @@ function fireworks(on){const f=$('#fw');if(!on){f.innerHTML='';return}
  f.innerHTML=[[16,12],[84,9],[50,5],[10,34],[90,31],[30,22],[70,20]].map(([x,y],k)=>`<div class="burst" style="left:${x}%;top:${y}%;--r:${50+k%3*18}px">${Array.from({length:20},(_,i)=>`<i style="--a:${i*18}deg;background:${cols[k%6]};color:${cols[k%6]};animation-delay:${(k*.27).toFixed(2)}s"></i>`).join('')}</div>`).join('')}
 function showResult(){
  const two=mode==='two';let title,sub,label,val,rec='',win;
- if(mode==='net'){const me=netMe;win=loser!==me;title=win?'Kazandın!':'Kaybettin';
-  sub=reason==='left'?'Rakip oyundan ayrıldı.':reason==='fall'?(win?`${pname(loser)} kuleyi devirdi. Tebrikler!`:'Kuleyi devirdin. Bir dahaki sefere!'):(win?`${pname(loser)} için süre doldu. Tebrikler!`:'Süren doldu.');
-  label='Çekilen bloklar';val=`${scores[me]} – ${scores[1-me]}`;rec=`${pname(me)} – ${pname(1-me)}`;
+ if(mode==='net'){const me=netMe;win=loser!==me;title=t(win?'won':'lost');
+  sub=reason==='left'?t('oppLeftR'):reason==='fall'?(win?t('xFell',{n:pname(loser)}):t('youFell')):(win?t('xTime',{n:pname(loser)}):t('yourTime'));
+  label=t('pulledBlocks');val=`${scores[me]} – ${scores[1-me]}`;rec=`${pname(me)} – ${pname(1-me)}`;
   if(!netRecorded){netRecorded=true;const h=getOpp();let o=h.find(x=>x.n===pname(1-me));if(!o){o={n:pname(1-me),w:0,l:0};h.push(o)}if(win)o.w++;else o.l++;store.set('opp',h.slice(-50))}}
- else if(two){const w=1-loser;win=true;title=`${pname(w)} Kazandı!`;sub=reason==='fall'?`${pname(loser)} kuleyi devirdi. Tebrikler!`:`${pname(loser)} için süre doldu. Tebrikler!`;label='Çekilen bloklar';val=`${scores[0]} – ${scores[1]}`}
+ else if(two){const w=1-loser;win=true;title=t('xWon',{n:pname(w)});sub=reason==='fall'?t('xFell',{n:pname(loser)}):t('xTime',{n:pname(loser)});label=t('pulledBlocks');val=`${scores[0]} – ${scores[1]}`}
  else{const all=getScores();const list=all[diff]||[];const best=list.length?list[0].s:0;const s=scores[0];
   const isRec=s>0&&s>best;win=isRec;
-  if(s>0){list.push({s,n:myName(),d:new Date().toLocaleDateString('tr-TR')});list.sort((a,b)=>b.s-a.s);all[diff]=list.slice(0,10);store.set('scores',all)}
-  title=isRec?'Kazandın!':(reason==='fall'?'Kule Devrildi!':'Süre Doldu!');sub=isRec?'Yeni rekor! Tebrikler!':(s>0?'Bir dahakine daha yükseğe!':'Bir daha dene!');
-  label='Toplam Skor';val=s;rec=`${DIFF[diff].name} rekoru: ${Math.max(best,s)} · ${mmss(gameTime)}`}
+  if(s>0){list.push({s,n:myName(),d:new Date().toLocaleDateString(LOC[LANG])});list.sort((a,b)=>b.s-a.s);all[diff]=list.slice(0,10);store.set('scores',all)}
+  title=t(isRec?'won':(reason==='fall'?'towerFell':'timeUp'));sub=t(isRec?'newRec':(s>0?'higher':'tryAgain'));
+  label=t('total');val=s;rec=t('record',{d:t('d_'+diff),s:Math.max(best,s)})+` · ${mmss(gameTime)}`}
  $('#rt').textContent=title;$('#rs').textContent=sub;$('#rl').textContent=label;$('#rv').textContent=val;$('#rr').textContent=rec;
  fireworks(win);show('result')}
 
@@ -648,7 +662,7 @@ function stepDrag(){const d=drag,b=d.b,body=b.body;
  if(Math.abs(cur_)>1.9){startCarry(b,V(d.ax.x*Math.sign(cur_),0,d.ax.z*Math.sign(cur_)));return}
  const v=body.linvel(),vAx=v.x*d.ax.x+v.z*d.ax.z,m=body.mass();
  const want=Math.max(-4,Math.min(4,(d.target-cur_)*10));
- d.stuck=(Math.abs(d.target-cur_)>.5&&Math.abs(vAx)<.3)?(d.stuck||0)+STEP:0;if(d.stuck>.35&&!d.warned){d.warned=1;vib([30,40,30]);toast('Bu blok sıkışık, başka blok dene')}
+ d.stuck=(Math.abs(d.target-cur_)>.5&&Math.abs(vAx)<.3)?(d.stuck||0)+STEP:0;if(d.stuck>.35&&!d.warned){d.warned=1;vib([30,40,30]);toast(t('stuckToast'))}
  const lim=(b.slip<.15?4.2:FORCE)*-G*STEP;let dv=Math.max(-lim,Math.min(lim,want-vAx));
  const px=-d.ax.z,pz=d.ax.x,vp=v.x*px+v.z*pz;const dp=Math.max(-lim,Math.min(lim,-vp));
  body.applyImpulse({x:(d.ax.x*dv+px*dp)*m,y:0,z:(d.ax.z*dv+pz*dp)*m},true)}
@@ -677,7 +691,7 @@ canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointer
  if(ptrs.size===2){if(drag){drag=null;setSel(null)}camDrag=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),R,y:(a.y+b.y)/2,ty:camT.y};return}
  if(screen==='game'&&state==='place'){const g=pickGhost(e.clientX,e.clientY,false);if(g!=null){startAim(g,e);return}tap={id:e.pointerId,x:e.clientX,y:e.clientY}}
  if(screen==='game'&&state==='play'){const b=pick(e.clientX,e.clientY);
-  if(b){if(b.level>=lockedFrom()){toast('Üst sıralardan blok alınamaz');}
+  if(b){if(b.level>=lockedFrom()){toast(t('topLocked'));}
    else{audio();const t=b.body.translation(),r=b.body.rotation();
     const ax=V(1,0,0).applyQuaternion(tq.set(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
     const start=V(t.x,t.y,t.z),s0=scr(start),s1=scr(start.clone().add(ax)),dir=s1.sub(s0);
@@ -761,13 +775,13 @@ function hostWait(p,g){p.on('connection',c=>{if(c.serialization!=='raw'){setTime
   if(g!==netGen||!net||net.conn){tx(c,{t:'busy'});setTimeout(()=>{try{c.close()}catch(e){}},400);return}
   tx(c,{t:'ok'});onMatched(p,c,true)})})}
 function setOn(t,s,retry){$('#on-t').textContent=t;$('#on-s').textContent=s;$('#b-onretry').style.display=retry?'':'none'}
-function netFail(g,e){if(g!==netGen)return;netStop();setOn('Bağlanılamadı','İnternet bağlantını kontrol edip tekrar dene.',true)}
+function netFail(g,e){if(g!==netGen)return;netStop();setOn(t('cantConnect'),t('checkNet'),true)}
 $('#b-onretry').onclick=()=>startSearch();
-async function startSearch(){netStop();const g=++netGen;setOn('Rakip Aranıyor…','Lütfen bekleyin');
+async function startSearch(){netStop();const g=++netGen;setOn(t('searching'),t('pleaseWait'));
  try{await loadPeer()}catch(e){return netFail(g,e)}
  let guest=null,k=1,tries=0;const t0=Date.now();
  while(g===netGen){
-  if(Date.now()-t0>90000){netStop();setOn('Rakip bulunamadı','Şu an çevrimiçi rakip yok. Biraz sonra tekrar dene ya da arkadaşınla oda kur.',true);return}
+  if(Date.now()-t0>90000){netStop();setOn(t('noOpp'),t('noOppS'),true);return}
   const id=NETV+'q'+k;
   if(!guest){try{guest=await mkPeer()}catch(e){return netFail(g,e)}if(g!==netGen){try{guest.destroy()}catch(_){}return}net={peer:guest}}
   const r=await tryJoin(guest,id);if(g!==netGen)return;
@@ -782,24 +796,24 @@ async function startSearch(){netStop();const g=++netGen;setOn('Rakip Aranıyor�
 function roomReset(){netStop();$('#rm-a').style.display='';$('#rm-b').style.display='none';$('#rm-msg').textContent='';$('#rm-code').value=''}
 $('#rm-code').addEventListener('pointerdown',e=>e.stopPropagation());
 $('#rm-code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)};
-$('#b-mkroom').onclick=async()=>{audio();netStop();const g=++netGen;$('#rm-msg').textContent='Oda kuruluyor…';
- try{await loadPeer()}catch(e){$('#rm-msg').textContent='Bağlanılamadı. İnternetini kontrol et.';return}
+$('#b-mkroom').onclick=async()=>{audio();netStop();const g=++netGen;$('#rm-msg').textContent=t('roomMaking');
+ try{await loadPeer()}catch(e){$('#rm-msg').textContent=t('netErr');return}
  for(let i=0;i<6&&g===netGen;i++){const code=String(1000+Math.floor(Math.random()*9000));
-  try{const h=await mkPeer(NETV+'r'+code);if(g!==netGen){try{h.destroy()}catch(_){}return}net={peer:h,host:true};hostWait(h,g);watchPeer(h,g,()=>{netStop();roomReset();$('#rm-msg').textContent='Bağlantı koptu. İnternetini kontrol edip tekrar oda kur.'});
-   $('#rm-a').style.display='none';$('#rm-b').style.display='';$('#rm-show').textContent=code;$('#rm-msg').textContent='Arkadaşın bekleniyor…';return}
-  catch(e){if(!e||e.type!=='unavailable-id'){if(g===netGen)$('#rm-msg').textContent='Bağlanılamadı. İnternetini kontrol et.';return}}}};
-$('#b-join').onclick=async()=>{audio();const code=$('#rm-code').value;if(!/^\d{4}$/.test(code)){$('#rm-msg').textContent='4 haneli kodu gir.';return}
- netStop();const g=++netGen;$('#rm-msg').textContent='Bağlanıyor…';
- let p;try{await loadPeer();p=await mkPeer()}catch(e){if(g===netGen)$('#rm-msg').textContent='Bağlanılamadı. İnternetini kontrol et.';return}
+  try{const h=await mkPeer(NETV+'r'+code);if(g!==netGen){try{h.destroy()}catch(_){}return}net={peer:h,host:true};hostWait(h,g);watchPeer(h,g,()=>{netStop();roomReset();$('#rm-msg').textContent=t('lostRoom')});
+   $('#rm-a').style.display='none';$('#rm-b').style.display='';$('#rm-show').textContent=code;$('#rm-msg').textContent=t('waitFriend');return}
+  catch(e){if(!e||e.type!=='unavailable-id'){if(g===netGen)$('#rm-msg').textContent=t('netErr');return}}}};
+$('#b-join').onclick=async()=>{audio();const code=$('#rm-code').value;if(!/^\d{4}$/.test(code)){$('#rm-msg').textContent=t('enter4');return}
+ netStop();const g=++netGen;$('#rm-msg').textContent=t('connecting');
+ let p;try{await loadPeer();p=await mkPeer()}catch(e){if(g===netGen)$('#rm-msg').textContent=t('netErr');return}
  if(g!==netGen){try{p.destroy()}catch(_){}return}net={peer:p};
  const r=await tryJoin(p,NETV+'r'+code);if(g!==netGen)return;
- if(typeof r==='object'){onMatched(p,r,false)}else{netStop();$('#rm-msg').textContent=r==='none'?'Bu kodla oda bulunamadı.':'Bağlanılamadı, tekrar dene.'}};
+ if(typeof r==='object'){onMatched(p,r,false)}else{netStop();$('#rm-msg').textContent=t(r==='none'?'noRoom':'failRetry')}};
 function onMatched(p,c,host){net={peer:p,conn:c,host,open:true,opp:null,gen:netGen,last:Date.now(),cnt:0,cntT:Date.now()};netMe=host?0:1;
  p.on('error',()=>{});   // broker problems no longer matter once the two players are linked directly
  if(host){try{p.disconnect()}catch(e){}}
  // heartbeat: a link that goes silent (phone off network, app killed) ends the match instead of hanging
  clearInterval(hbT);hbT=setInterval(()=>{if(!net||!net.open)return;netSend({t:'hb'});if(Date.now()-net.last>HB_DEAD)onNetClose()},HB_MS);
- if(screen==='online')setOn('Rakip bulundu!','Oyun başlıyor…');else $('#rm-msg').textContent='Bağlandı! Oyun başlıyor…';
+ if(screen==='online')setOn(t('found'),t('starting'));else $('#rm-msg').textContent=t('connected');
  c.on('data',onRaw);c.on('close',onNetClose);c.on('error',onNetClose);
  netSend({t:'hi',...myProf()})}
 function netSend(m){if(net&&net.conn&&net.open)tx(net.conn,m)}
@@ -807,8 +821,8 @@ function netSend(m){if(net&&net.conn&&net.open)tx(net.conn,m)}
 function netStart(){if(!net||!net.opp)return;const seed=Math.floor(Math.random()*100000),first=Math.random()<.5?0:1;netSend({t:'start',seed,first,stack:S.stack,ts:S.turn});netBegin(seed,first,S.stack,S.turn)}
 function netBegin(seed,first,stk,ts){fireworks(false);netRecorded=false;rp=null;
  P=[];P[netMe]=myProf();P[1-netMe]=net.opp;startGame('net','orta',seed,stk,ts);cur=first;
- if(cur===netMe)beginTurn();else{waitTurn();toast(`${pname(cur)} başlıyor`)}}
-const clean=o=>{const ph=okPhoto(o.ph)?o.ph:'';return {n:cleanName(o.n)||'Rakip',av:o.av==='m'||o.av==='f'?o.av:(o.av==='photo'&&ph?'photo':'f'),ph}};
+ if(cur===netMe)beginTurn();else{waitTurn();toast(t('xStarts',{n:pname(cur)}))}}
+const clean=o=>{const ph=okPhoto(o.ph)?o.ph:'';return {n:cleanName(o.n)||t('opp'),av:o.av==='m'||o.av==='f'?o.av:(o.av==='photo'&&ph?'photo':'f'),ph}};
 // ---- incoming data is untrusted: every message is checked against the game state before it is used ----
 const fin=v=>typeof v==='number'&&Number.isFinite(v);
 function okPoses(a){if(!Array.isArray(a)||a.length!==blocks.length*7)return false;
@@ -840,10 +854,10 @@ function onNet(d){if(!d||!net)return;const theirs=mode==='net'&&cur!==netMe;
    else if(mode==='net'&&cur===netMe&&d.r==='time'&&turnSec&&timeLeft<3&&state!=='over'){show('game');gameOver('time')}   // opponent's clock ran out first
    break}}
 function onNetClose(){if(!net||!net.open)return;net.open=false;clearInterval(hbT);hbT=0;
- if(mode==='net'&&(screen==='game'||screen==='pause')&&state!=='over'){state='over';reason='left';loser=1-netMe;overT=2.6;toast('Rakip oyundan ayrıldı');show('game')}
- else if(screen==='result'&&mode==='net')toast('Rakip oyundan ayrıldı');
- else if(screen==='online'){netStop();setOn('Bağlantı koptu','Tekrar dene.',true)}
- else if(screen==='room'){netStop();roomReset();$('#rm-msg').textContent='Bağlantı koptu.'}}
+ if(mode==='net'&&(screen==='game'||screen==='pause')&&state!=='over'){state='over';reason='left';loser=1-netMe;overT=2.6;toast(t('oppLeft'));show('game')}
+ else if(screen==='result'&&mode==='net')toast(t('oppLeft'));
+ else if(screen==='online'){netStop();setOn(t('connLost'),t('tryAgainS'),true)}
+ else if(screen==='room'){netStop();roomReset();$('#rm-msg').textContent=t('connLostDot')}}
 const r3=v=>Math.round(v*1000)/1000;
 // exact=true for the turn hand-over: rounded poses make blocks overlap and shake the tower
 function poses(exact){const f=exact?(v=>v):r3,a=[];for(const b of blocks){const t=b.body.translation(),r=b.body.rotation();a.push(f(t.x),f(t.y),f(t.z),f(r.x),f(r.y),f(r.z),f(r.w))}return a}
@@ -871,7 +885,7 @@ function applyState(d){const a=d.p,lv=d.lv;if(!Array.isArray(a)||a.length!==bloc
 for(const b of $$('[data-go]'))b.addEventListener('click',()=>{audio();knock(800,.03,.15);const g=b.dataset.go;if(g==='settings')setBack=screen;if(g==='menu')toMenu();else show(g)});
 function toMenu(){netStop();hideGhosts();state='menu';drag=carry=null;setSel(null);fireworks(false);if(!world||blocks.some(b=>Math.abs(pos(b).y-b.baseY)>.3)||levels.length!==NL){build('orta')}camT.y=NL*H*.5;R=baseR;show('menu')}
 let pick1='orta';
-function dinfo(){const D=DIFF[pick1];$('#dinfo').textContent=D.info+(S.turn?` · sıra başına ${S.turn} sn`:'')}
+function dinfo(){const D=DIFF[pick1];$('#dinfo').textContent=t('i_'+pick1)+(S.turn?t('perTurn',{s:S.turn}):'')}
 for(const b of $$('.diff'))b.addEventListener('click',()=>{pick1=b.dataset.d;for(const x of $$('.diff'))x.classList.toggle('sel',x===b);dinfo()});dinfo();
 $('#b-start1').onclick=()=>{audio();startGame('single',pick1)};
 $('#b-start2').onclick=()=>{audio();startGame('two','orta')};
@@ -881,15 +895,17 @@ $('#pz').onclick=()=>{$('#b-restart').style.display=mode==='net'?'none':'';if(st
 $('#b-resume').onclick=()=>{state=pauseFrom;last=performance.now();show('game')};
 $('#b-restart').onclick=()=>startGame(mode,diff);
 $('#b-quit').onclick=()=>toMenu();
-$('#b-again').onclick=()=>{audio();if(mode==='net'){if(!net||!net.conn||!net.open){toast('Rakip ayrıldı');return}fireworks(false);if(net.host)netStart();else{netSend({t:'again'});toast('Rakibe yeni oyun isteği gönderildi')}return}fireworks(false);startGame(mode,diff)};
+$('#b-again').onclick=()=>{audio();if(mode==='net'){if(!net||!net.conn||!net.open){toast(t('oppGone'));return}fireworks(false);if(net.host)netStart();else{netSend({t:'again'});toast(t('rematch'))}return}fireworks(false);startGame(mode,diff)};
 $('#b-setback').onclick=$('#b-setok').onclick=()=>{if(setBack==='splash')show('splash');else toMenu()};
-const chev=' <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
+const chev=' <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
 function renderSettings(){$('#t-sound').classList.toggle('on',S.sound);$('#t-music').classList.toggle('on',S.music);$('#t-vib').classList.toggle('on',S.vib);
- $('#t-q').innerHTML=(S.hq?'Yüksek':'Düşük')+chev;$('#t-t').innerHTML=(S.turn?S.turn+' sn':'Yok')+chev;$('#t-stack').innerHTML=(S.stack?'Üste Ekle':'Kutuya At')+chev;$('#t-name').value=S.name||'';$('#t-name').placeholder=S.guest;renderAvPick()}
+ $('#t-q').innerHTML=t(S.hq?'high':'low')+chev;$('#t-t').innerHTML=(S.turn?t('sec',{s:S.turn}):t('none'))+chev;$('#t-stack').innerHTML=t(S.stack?'stack':'box')+chev;$('#t-lang').innerHTML=t('langName')+chev;$('#t-name').value=S.name||'';$('#t-name').placeholder=guestName();renderAvPick()}
 $('#t-sound').onclick=()=>{S.sound=!S.sound;save();renderSettings();knock()};
 $('#t-music').onclick=()=>{S.music=!S.music;save();renderSettings();ctx();music(S.music)};
 $('#t-vib').onclick=()=>{S.vib=!S.vib;save();renderSettings();vib(40)};
-$('#t-lang').onclick=()=>toast('Şimdilik yalnız Türkçe');
+$('#t-lang').onclick=()=>{LANG=LANGS[(LANGS.indexOf(LANG)+1)%LANGS.length];S.lang=LANG;save();relang()};
+// re-draw every text after a language change
+function relang(){applyLang();renderSettings();dinfo();renderScores();updHud();if(screen==='online'&&!(net&&net.conn))setOn(t('searching'),t('pleaseWait'))}
 $('#t-q').onclick=()=>{S.hq=!S.hq;save();renderSettings();applyQuality()};
 $('#t-stack').onclick=()=>{S.stack=!S.stack;save();renderSettings();renderStk()};
 function renderStk(){for(const b of $$('.stk button'))b.classList.toggle('on',(b.dataset.s==='1')===S.stack)}
@@ -897,32 +913,32 @@ for(const b of $$('.stk button'))b.addEventListener('click',()=>{audio();S.stack
 renderStk();
 $('#t-t').onclick=()=>{S.turn=S.turn===0?60:S.turn===60?30:0;save();renderSettings();dinfo()};
 $('#t-name').oninput=e=>{S.name=cleanName(e.target.value);save()};
-$('#t-priv').onclick=()=>{window.open('https://deliiix.github.io/blok-kule/privacy.html','_blank','noopener')};
+$('#t-priv').onclick=()=>{window.open('https://deliiix.github.io/blok-kule/privacy.html?lang='+LANG,'_blank','noopener')};
 let wipeT=0;$('#t-wipe').onclick=()=>{const b=$('#t-wipe');
- if(Date.now()-wipeT>4000){wipeT=Date.now();b.textContent='Emin misin? Tekrar dokun';setTimeout(()=>{if(Date.now()-wipeT>=4000)b.textContent='Verilerimi Sil'},4100);return}
+ if(Date.now()-wipeT>4000){wipeT=Date.now();b.textContent=t('sure');setTimeout(()=>{if(Date.now()-wipeT>=4000)b.textContent=t('wipe')},4100);return}
  try{for(const k of Object.keys(localStorage))if(k.startsWith('bk_'))localStorage.removeItem(k)}catch(e){}
- Object.assign(S,{sound:true,music:true,vib:true,hq:true,turn:0,name:'',av:'m',photo:'',stack:true,guest:'Misafir'+(1000+Math.floor(Math.random()*9000))});save();
- wipeT=0;b.textContent='Verilerimi Sil';applyQuality();renderSettings();dinfo();toast('Tüm verilerin silindi')};
+ Object.assign(S,{sound:true,music:true,vib:true,hq:true,turn:0,name:'',av:'m',photo:'',stack:true,lang:'',guest:'Misafir'+(1000+Math.floor(Math.random()*9000))});save();
+ wipeT=0;LANG=LANG0;relang();applyQuality();toast(t('wiped'))};
 function renderAvPick(){const w=$('#t-av');
- w.innerHTML=Object.keys(AV).map(k=>`<button class="av${S.av===k?' on':''}" data-av="${k}" aria-label="${AV[k].name} avatar">${AV[k].svg}</button>`).join('')+
-  `<button class="av add${S.av==='photo'?' on':''}" data-av="photo" aria-label="Fotoğrafını seç">${S.photo?avHTML({av:'photo',ph:S.photo}):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'}</button>`;
+ w.innerHTML=Object.keys(AV).map(k=>`<button class="av${S.av===k?' on':''}" data-av="${k}" aria-label="${t(AV[k].name)}">${AV[k].svg}</button>`).join('')+
+  `<button class="av add${S.av==='photo'?' on':''}" data-av="photo" aria-label="${t('pickPhoto')}">${S.photo?avHTML({av:'photo',ph:S.photo}):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'}</button>`;
  for(const b of w.querySelectorAll('button'))b.onclick=()=>{const k=b.dataset.av;if(k==='photo'&&(!S.photo||S.av==='photo')){$('#t-file').click();return}S.av=k;save();renderAvPick()}}
-$('#t-file').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>25e6||!/^image\//.test(f.type||'image/')){toast('Bu dosya bir resim değil ya da çok büyük');return}const img=new Image(),u=URL.createObjectURL(f);
+$('#t-file').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>25e6||!/^image\//.test(f.type||'image/')){toast(t('notImg'));return}const img=new Image(),u=URL.createObjectURL(f);
  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d'),m=Math.min(img.width,img.height);
-  g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);URL.revokeObjectURL(u);let ph=c.toDataURL('image/jpeg',.8);if(!okPhoto(ph))ph=c.toDataURL('image/jpeg',.5);if(!okPhoto(ph)){toast('Resim kullanılamadı');return}S.photo=ph;S.av='photo';save();renderAvPick()};
- img.onerror=()=>{URL.revokeObjectURL(u);toast('Resim açılamadı')};img.src=u};
+  g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);URL.revokeObjectURL(u);let ph=c.toDataURL('image/jpeg',.8);if(!okPhoto(ph))ph=c.toDataURL('image/jpeg',.5);if(!okPhoto(ph)){toast(t('imgBad'));return}S.photo=ph;S.av='photo';save();renderAvPick()};
+ img.onerror=()=>{URL.revokeObjectURL(u);toast(t('imgFail'))};img.src=u};
 $('#t-name').addEventListener('pointerdown',e=>e.stopPropagation());
 for(const [id,d] of [['#rotl',1],['#rotr',-1]]){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();rotDir=d;try{el.setPointerCapture(e.pointerId)}catch(_){}});for(const t of ['pointerup','pointercancel','pointerleave'])el.addEventListener(t,()=>{rotDir=0})}
 let scTab='g';
 for(const b of $$('#sc-tab button'))b.onclick=()=>{scTab=b.dataset.t;for(const x of $$('#sc-tab button'))x.classList.toggle('on',x===b);renderScores()};
 function renderScores(){const ol=$('#sc-list');
  if(scTab==='f'){const h=getOpp().sort((a,b)=>(b.w-b.l)-(a.w-a.l)||b.w-a.w);
-  ol.innerHTML=h.length?h.slice(0,10).map((x,i)=>`<li><i>${i+1}</i><span>${esc(x.n)}<small>online</small></span>${x.w|0} – ${x.l|0}</li>`).join(''):'<li class="empty" style="background:none;display:block">Henüz online maç yok. Online oyna, rakiplerin burada görünsün.</li>';return}
+  ol.innerHTML=h.length?h.slice(0,10).map((x,i)=>`<li><i>${i+1}</i><span>${esc(x.n)}<small>${t('onlineTag')}</small></span>${x.w|0} – ${x.l|0}</li>`).join(''):`<li class="empty" style="background:none;display:block">${t('noOnline')}</li>`;return}
  const all=getScores();const list=[];for(const k in DIFF)for(const x of (all[k]||[]))list.push({...x,k});
  list.sort((a,b)=>b.s-a.s);const top=list.slice(0,10);
- if(!top.length){ol.innerHTML='<li class="empty" style="background:none;display:block">Henüz skor yok. İlk rekoru sen kır!</li>';return}
+ if(!top.length){ol.innerHTML=`<li class="empty" style="background:none;display:block">${t('noScores')}</li>`;return}
  const me=myName();let marked=false;
- ol.innerHTML=top.map((x,i)=>{const isMe=!marked&&(x.n||'Sen')===me;if(isMe)marked=true;return `<li class="${isMe?'me':''}"><i>${i+1}</i><span>${esc(x.n||'Sen')}<small>${esc(DIFF[x.k].name)}</small></span>${Number(x.s)|0}</li>`}).join('')}
+ ol.innerHTML=top.map((x,i)=>{const isMe=!marked&&(x.n||t('you'))===me;if(isMe)marked=true;return `<li class="${isMe?'me':''}"><i>${i+1}</i><span>${esc(x.n||t('you'))}<small>${esc(t('d_'+x.k))}</small></span>${Number(x.s)|0}</li>`}).join('')}
 // ---------- Android shell hooks (back button, app sent to background) ----------
 function pauseGame(){if(screen==='game'&&(state==='play'||state==='settle'||state==='carry'||state==='place')){pauseFrom=state;state='pause';drag=null;setSel(null);$('#b-restart').style.display=mode==='net'?'none':'';show('pause')}}
 window.kulegoPause=()=>{pauseGame();if(mus&&ac)try{ac.suspend()}catch(e){}};
@@ -939,7 +955,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mus&&ac
 
 // ---------- boot ----------
 try{await RAPIER.init();applyQuality();build('orta');R=baseR;requestAnimationFrame(frame);show('splash')}
-catch(err){console.error(err);$('#lmsg').textContent='Fizik motoru yüklenemedi. Sayfayı yenileyin.'}
+catch(err){console.error(err);$('#lmsg').textContent=t('physFail')}
 }
 </script>
 </body>

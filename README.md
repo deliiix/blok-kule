@@ -18,5 +18,6 @@ Testler: `cd tests && npm ci && npx playwright install chromium && node e2e.cjs`
 - Modlar: tek oyuncu (Kolay/Orta/Zor), aynı telefonda iki kişi, online (rastgele rakip ya da 4 haneli oda koduyla arkadaş).
 - Online oyun eşler arası (WebRTC, PeerJS) çalışır; kendi sunucusu yoktur, eşleştirme için PeerJS'in ücretsiz genel sunucusu kullanılır. Sırası gelen oyuncunun telefonu fiziği hesaplar, diğer telefon izler. Gelen her mesaj denetlenir (bozuk veri, sırası olmayan hamle, tekrar gönderilen tur yok sayılır); 20 sn ses gelmeyen rakip ayrılmış sayılır.
 - Ayarlar → Çekilen Blok: "Üste Ekle" ya da "Kutuya At" (blok masadaki kutuya atılır, kule uzamaz).
+- Diller: Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Arapça (sağdan sola). İlk açılışta telefonun dili seçilir (yoksa İngilizce); Ayarlar → Dil ile değişir. Çeviriler `index.html` içindeki `TX` tablosundadır.
 - Ayarlar → Gizlilik → Verilerimi Sil: cihazdaki tüm kayıtları siler.
 - Ad girilmezse oyuncu "MisafirNNNN" olarak görünür. Avatar: hazır erkek/kadın avatar ya da kendi fotoğrafın.

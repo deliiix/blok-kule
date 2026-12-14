@@ -40,7 +40,7 @@ function startPeer() {
 let browser;
 const URL0 = `http://127.0.0.1:${WEB_PORT}/index.html`;
 async function open(opt = {}) {
-  const ctx = await browser.newContext({ viewport: opt.viewport || { width: 375, height: 740 }, hasTouch: !!opt.touch });
+  const ctx = await browser.newContext({ locale: opt.locale || 'tr-TR', viewport: opt.viewport || { width: 375, height: 740 }, hasTouch: !!opt.touch });
   if (opt.peer) await ctx.addInitScript(`window.__PEER={host:'127.0.0.1',port:${PEER_PORT},path:'/',secure:false,debug:0}`);
   const page = await ctx.newPage();
   page.errors = []; page.external = [];
@@ -319,6 +319,22 @@ test('WebGL bağlamı kaybolursa oyun duraklar, geri gelince çizim sürer', asy
   await ev(p, `__lc.restoreContext()`); await p.waitForTimeout(500);
   await p.click('#b-resume'); await p.waitForTimeout(800);
   if (await ev(p, 'renderer.getContext().isContextLost()')) throw new Error('bağlam geri gelmedi');
+  if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+test('dil: telefon dili algılanır, Ayarlardan değişir, Arapça sağdan sola, seçim kalıcı', async () => {
+  const p = await open({ locale: 'de-DE' });
+  if (await p.textContent('#s-menu .btn.or') !== 'Einzelspieler') throw new Error('Almanca açılmadı');
+  const q = await open({ locale: 'ja-JP' });
+  if (await ev(q, 'LANG') !== 'en') throw new Error('desteklenmeyen dilde İngilizce açılmadı');
+  await p.click('#s-splash .link');
+  const seen = [];
+  for (let i = 0; i < 6; i++) { await p.click('#t-lang'); seen.push(await ev(p, 'LANG+":"+document.documentElement.dir')); }
+  if (seen.join(',') !== 'fr:ltr,es:ltr,ar:rtl,tr:ltr,en:ltr,de:ltr') throw new Error(seen.join(','));
+  for (let i = 0; i < 3; i++) await p.click('#t-lang');   // de -> fr -> es -> ar
+  await p.reload(); await p.waitForSelector('#s-splash.on');
+  const r = await ev(p, `[LANG,document.documentElement.dir,document.querySelector('#s-menu .btn.or').textContent,myName()]`);
+  if (r[0] !== 'ar' || r[1] !== 'rtl' || r[2] !== 'لاعب واحد' || !/^ضيف\d{4}$/.test(r[3])) throw new Error(JSON.stringify(r));
   if (p.errors.length) throw new Error(p.errors.join('; '));
 });
 

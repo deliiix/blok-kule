@@ -481,3 +481,9 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
+
+## @fontsource/baloo-bhaijaan-2 5.3.1 — OFL-1.1
+
+Arabic subset (weights 500, 700, 800) of Baloo Bhaijaan 2, served under the 'Baloo 2' family name in `fonts/baloo2.css`.
+Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2).
+Licensed under the SIL Open Font License, Version 1.1 (same text as for @fontsource/baloo-2 above).
