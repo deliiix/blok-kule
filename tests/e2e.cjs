@@ -189,14 +189,14 @@ test('sıkı blok çekilince üstteki bloklar sürüklenmez (orta/zor, 2 mod, ü
 });
 
 // Regression (phone report): a block pulled far and let go hung off the tower, dropped on the table and ended the game.
-test('çekip bırakılan blok: yeterince çıktıysa alınır, düşerse kule yıkıldı denmez', async () => {
+test('çekip bırakılan blok: neredeyse çıktıysa alınır, yarıda bırakılan yerinde kalır, düşerse kule yıkıldı denmez', async () => {
   const p = await open();
   for (const stk of [true, false]) {
     // 1) let go at 1.5 out -> the block is taken
     await startSingle(p, `S.stack=${stk}`);
     await ev(p, `(()=>{const b=levels.slice(4,12).flat().find(x=>x.slip<.15);const tt=b.body.translation(),r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
-      drag={b,id:9,start:new THREE.Vector3(tt.x,tt.y,tt.z),ax,dir:new THREE.Vector2(1,0),len:50,x0:0,y0:0,target:1.5,armed:true,t0:0,sg:1};setSel(b);armBlock(b);window.__b=b})()`);
-    await until(p, `Math.abs((pos(__b).x-drag.start.x)*drag.ax.x+(pos(__b).z-drag.start.z)*drag.ax.z)>1.4`, 8000);
+      drag={b,id:9,start:new THREE.Vector3(tt.x,tt.y,tt.z),ax,dir:new THREE.Vector2(1,0),len:50,x0:0,y0:0,target:1.85,armed:true,t0:0,sg:1};setSel(b);armBlock(b);window.__b=b})()`);
+    await until(p, `Math.abs((pos(__b).x-drag.start.x)*drag.ax.x+(pos(__b).z-drag.start.z)*drag.ax.z)>1.75`, 8000);
     await ev(p, `up({pointerId:9,clientX:0,clientY:0})`);
     for (let i = 0; i < 80; i++) { const s = await st(p); if (s === 'place') await ev(p, 'placeAt(carry.free[0])'); if (s === 'play' || s === 'over') break; await p.waitForTimeout(100); }
     let r = await ev(p, '({state,score:scores[0]})');
@@ -210,6 +210,45 @@ test('çekip bırakılan blok: yeterince çıktıysa alınır, düşerse kule y�
     r = await ev(p, '({state,score:scores[0]})');
     if (r.state !== 'play' || r.score !== 1) throw new Error('düşen blok kuleyi bitirdi: ' + JSON.stringify(r));
   }
+});
+
+test('yarıya kadar çekip bırakılan blok yerinde kalır', async () => {
+  const p = await open(); await startSingle(p, 'S.stack=true');
+  await ev(p, `(()=>{const b=levels.slice(4,12).flat().find(x=>x.slip<.15);const tt=b.body.translation(),r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
+    drag={b,id:9,start:new THREE.Vector3(tt.x,tt.y,tt.z),ax,dir:new THREE.Vector2(1,0),len:50,x0:0,y0:0,target:1.2,armed:true,t0:0,sg:1};setSel(b);armBlock(b);window.__b=b})()`);
+  await until(p, `Math.abs((pos(__b).x-drag.start.x)*drag.ax.x+(pos(__b).z-drag.start.z)*drag.ax.z)>1.1`, 8000);
+  await ev(p, `up({pointerId:9,clientX:0,clientY:0})`); await p.waitForTimeout(2000);
+  const r = await ev(p, '({state,score:scores[0],lv:__b.level})');
+  if (r.state !== 'play' || r.score !== 0 || r.lv < 0) throw new Error(JSON.stringify(r));
+});
+
+test('yerleştirme: yer seçilir, Zor modda parmakla kaydırılır, Kolay modda kaymaz', async () => {
+  const p = await open();
+  for (const [dk, want] of [['zor', .9], ['orta', .35], ['kolay', 0]]) {
+    await ev(p, `S.stack=true;startGame('single','${dk}',4242)`); await until(p, `state==='play'`);
+    await ev(p, `(()=>{const b=levels.slice(4,14).flat().find(x=>x.slip<.15)||levels[5][1];const r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
+      const t=b.body.translation();b.body.setTranslation({x:t.x+ax.x*2.2,y:t.y,z:t.z+ax.z*2.2},true);startCarry(b,ax);window.__b=b})()`);
+    await until(p, `state==='place'&&ghosts.length>0`, 8000);
+    const g = await ev(p, `(()=>{const g=ghosts[0],s=scr(g.position),e=scr(g.position.clone().add(rowAxis(carry))).sub(s);return {x:s.x,y:s.y,dx:e.x,dy:e.y,slot:g.userData.slot,home:[g.position.x,g.position.z],ax:[rowAxis(carry).x,rowAxis(carry).z]}})()`);
+    await p.mouse.move(g.x, g.y); await p.mouse.down();
+    for (let i = 1; i <= 10; i++) { await p.mouse.move(g.x + g.dx * 2 * i / 10, g.y + g.dy * 2 * i / 10); await p.waitForTimeout(20); }
+    await p.mouse.up();
+    await until(p, `state==='settle'||state==='play'||state==='over'`, 6000);
+    const end = await ev(p, `[pos(__b).x,pos(__b).z]`);
+    const off = (end[0] - g.home[0]) * g.ax[0] + (end[1] - g.home[1]) * g.ax[1];
+    if (Math.abs(off - want) > .12) throw new Error(`${dk}: kayma ${off.toFixed(2)}, beklenen ${want}`);
+  }
+});
+
+test('oyun başında Üste Ekle / Kutuya At seçilir ve oyuna uygulanır', async () => {
+  const p = await open();
+  await p.click('#s-splash .big'); await p.click('text=Tek Oyuncu');
+  await p.click('#s-single .stk [data-s="0"]');
+  if (await ev(p, 'S.stack') !== false) throw new Error('seçim kaydedilmedi');
+  await p.click('#b-start1'); await until(p, `state==='play'`);
+  if (await ev(p, 'stackMode') !== false || !(await ev(p, 'boxGrp.visible'))) throw new Error('kutu modu uygulanmadı');
+  await ev(p, `toMenu();show('multi')`);
+  if (!(await p.isVisible('#s-multi .stk [data-s="0"].on'))) throw new Error('çok oyunculu ekranda seçim görünmüyor');
 });
 
 test('devrilme algılama + skor kaydı', async () => {

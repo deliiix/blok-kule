@@ -169,6 +169,7 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
     <button class="btn bl diff sel" data-d="orta"><span class="stars">★★</span>Orta</button>
     <button class="btn pu diff" data-d="zor"><span class="stars">★★★</span>Zor</button>
     <p class="c mut" id="dinfo" style="margin:2px 0;font-size:14px"></p>
+    <p class="c mut" style="margin:6px 0 2px;font-size:14px">Çekilen blok</p><div class="seg stk" role="group" aria-label="Çekilen blok"><button data-s="1">Üste Ekle</button><button data-s="0">Kutuya At</button></div>
     <button class="btn or" id="b-start1">Başla</button>
   </div>
 </section>
@@ -181,6 +182,7 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
       <button class="btn bl tile" id="b-start2"><i data-ic="users"></i>Aynı Telefonda Oyna</button>
       <button class="btn gr tile" data-go="room"><i data-ic="globe"></i>Arkadaşınla Online Oyna</button>
     </div>
+    <p class="c mut" style="margin:6px 0 2px;font-size:14px">Çekilen blok</p><div class="seg stk" role="group" aria-label="Çekilen blok"><button data-s="1">Üste Ekle</button><button data-s="0">Kutuya At</button></div>
   </div>
 </section>
 
@@ -202,6 +204,7 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
     <svg class="globe" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3"><circle cx="50" cy="50" r="34"/><g class="spin"><ellipse cx="50" cy="50" rx="14" ry="34"/><path d="M16 50h68M22 32h56M22 68h56"/></g></svg>
     <h3 style="font-size:26px;margin:0" id="on-t">Rakip Aranıyor…</h3>
     <p class="mut" style="margin:2px 0 14px" id="on-s">Lütfen bekleyin</p>
+    <div style="max-width:280px;margin:0 auto 12px"><p class="c mut" style="margin:6px 0 2px;font-size:14px">Çekilen blok (odayı kuranın seçimi geçerli)</p><div class="seg stk" role="group" aria-label="Çekilen blok"><button data-s="1">Üste Ekle</button><button data-s="0">Kutuya At</button></div></div>
     <button class="btn or" id="b-onretry" style="max-width:200px;margin:0 auto 10px;display:none">Tekrar Dene</button>
     <button class="btn nv" data-go="menu" style="max-width:200px;margin:0 auto">İptal</button>
   </div>
@@ -370,9 +373,9 @@ const myProf=()=>({n:myName(),av:S.av,ph:S.av==='photo'?S.photo:''});
 function avHTML(pr){if(pr&&pr.av==='photo'&&okPhoto(pr.ph))return `<img alt="" src="${pr.ph}">`;return (AV[pr&&pr.av]||AV.m).svg}
 function setAv(el,pr){el.innerHTML=avHTML(pr)}
 const DIFF={
- kolay:{name:'Kolay',fr:0.65,tight:0,sl:.04,st:.2,info:'Her sırada gevşek blok var'},
- orta:{name:'Orta',fr:0.6,tight:.2,sl:.06,st:.25,info:'Bazı sıralar tamamen sıkı'},
- zor:{name:'Zor',fr:0.55,tight:.4,sl:.08,st:.32,info:'Çok sıkı sıra, daha kaygan'}
+ kolay:{slide:0,name:'Kolay',fr:0.65,tight:0,sl:.04,st:.2,info:'Her sırada gevşek blok var'},
+ orta:{slide:.35,name:'Orta',fr:0.6,tight:.2,sl:.06,st:.25,info:'Bazı sıralar tamamen sıkı'},
+ zor:{slide:.9,name:'Zor',fr:0.55,tight:.4,sl:.08,st:.32,info:'Çok sıkı sıra, daha kaygan'}
 };
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -522,7 +525,7 @@ function pos(b){const t=b.body.translation();return tv.set(t.x,t.y,t.z)}
 
 let P=[{n:'',av:'m'},{n:'Rakip',av:'f'}];
 const pname=i=>P[i].n;
-function startGame(m,dk,sd,stk,ts){hideGhosts();touched.clear();mode=m;diff=dk;turnSec=ts!=null?ts:S.turn;turnNo=0;build(dk,sd);stackMode=stk!=null?stk:S.stack;boxGrp.visible=!stackMode;
+function startGame(m,dk,sd,stk,ts){hideGhosts();aim=null;touched.clear();mode=m;diff=dk;turnSec=ts!=null?ts:S.turn;turnNo=0;build(dk,sd);stackMode=stk!=null?stk:S.stack;boxGrp.visible=!stackMode;
  if(m!=='net')P=[myProf(),{n:'Rakip',av:S.av==='f'?'m':'f'}];cur=0;scores=[0,0];drag=carry=null;loser=-1;gameTime=0;
  camT.y=NL*H*.47;theta=.6;R=baseR*(stackMode?1.22:1.34);
  if(mode==='two'){showHand(true)}else if(mode!=='net'){beginTurn()}}
@@ -537,7 +540,7 @@ function updHud(){
  $('#nx').style.visibility=two?'visible':'hidden';$('#nxn').textContent=pname(1-cur);$('#nxa').className='av p'+(1-cur);
  if(turnSec){const s=Math.max(0,Math.ceil(timeLeft));$('#hlab').style.display='block';$('#htime').textContent=mmss(s);$('#tm').classList.toggle('warn',s<=10)}
  else{$('#hlab').style.display='none';$('#htime').textContent=mmss(gameTime);$('#tm').classList.remove('warn')}
- $('#hintt').textContent=state==='wait'?'Rakip oynuyor…':state==='place'?'Bloğu koyacağın yere dokun':state==='carry'?'Blok taşınıyor…':state==='settle'?'Kule duruluyor…':(drag&&drag.stuck>.25?'Sıkışık blok! Zorlama':sel?'Ok yönünde sürükle':'Blok seç ve çek');
+ $('#hintt').textContent=state==='wait'?'Rakip oynuyor…':state==='place'?(DIFF[diff].slide?'Yere dokun; basılı tutup kaydırabilirsin':'Bloğu koyacağın yere dokun'):state==='carry'?'Blok taşınıyor…':state==='settle'?'Kule duruluyor…':(drag&&drag.stuck>.25?'Sıkışık blok! Zorlama':sel?'Ok yönünde sürükle':'Blok seç ve çek');
 }
 function showHand(first){state='handoff';
  $('#hn0').classList.toggle('cur',cur===0);$('#hn1').classList.toggle('cur',cur===1);
@@ -573,6 +576,8 @@ function showResult(){
 // ---------- carry (block to top, player picks the spot) ----------
 let ghosts=[];
 const ghostMat=new THREE.MeshStandardMaterial({color:0xffd27a,emissive:0x704400,transparent:true,opacity:.45,depthWrite:false});
+// along a block's length on the top row: sliding it this way leaves it hanging over the edge
+function rowAxis(c){return c.level%2===1?V(0,0,1):V(1,0,0)}
 function slotEnd(c,slot){const off=(slot-1)*(W+GAP),odd=c.level%2===1;return odd?V(c.base.cx+off,c.base.y,c.base.cz):V(c.base.cx,c.base.y,c.base.cz+off)}
 // a carried block passes through the tower so it can't drag the blocks above it along
 function colOn(b,on){try{b.col.setEnabled(on)}catch(e){try{b.col.setSensor(!on)}catch(_){}}}
@@ -600,8 +605,8 @@ function startCarry(b,out){
 function showGhosts(){hideGhosts();const c=carry;
  for(const s of c.free){const m=new THREE.Mesh(geo,ghostMat);m.position.copy(slotEnd(c,s));m.quaternion.copy(c.q1);m.userData.slot=s;scene.add(m);ghosts.push(m)}}
 function hideGhosts(){for(const g of ghosts)scene.remove(g);ghosts=[]}
-function placeAt(slot){const c=carry;if(!c||state!=='place')return;hideGhosts();
- const end=slotEnd(c,slot),h=c.pts[c.pts.length-1].clone();
+function placeAt(slot,off=0){const c=carry;if(!c||state!=='place')return;hideGhosts();aim=null;
+ const end=slotEnd(c,slot).addScaledVector(rowAxis(c),off),h=c.pts[c.pts.length-1].clone();
  Object.assign(c,{t:0,dur:.7,pts:[h,V(end.x,c.base.lift,end.z),end],ks:[0,.45,1],q0:c.q1.clone(),phase:'down',slot});
  state='carry';knock(800,.03,.15);updHud()}
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
@@ -612,9 +617,17 @@ function stepCarry(){const c=carry;if(state==='place')return;c.t+=STEP;const u=M
  if(u<1)return;
  if(c.phase==='up'&&c.box){Object.assign(c,{t:0,dur:.55,pts:[p.clone(),c.box.p.clone()],ks:[0,1],q0:c.q1.clone(),phase:'down'});return}
  if(c.phase==='down'&&c.box){const b=c.b;boxOut(b);b.baseY=p.y;carry=null;state='settle';settleT=0;settleMax=0;knock(380,.1,.4);vib(20);updHud();return}
- if(c.phase==='up'){if(c.free.length===1){state='place';placeAt(c.free[0])}else{state='place';showGhosts();updHud()}return}
+ if(c.phase==='up'){state='place';showGhosts();updHud();return}   // the player always chooses the spot
  const b=c.b;colOn(b,true);b.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);b.body.setLinvel({x:0,y:0,z:0},true);b.body.setAngvel({x:0,y:0,z:0},true);
  b.level=c.level;b.slot=c.slot;b.baseY=p.y;levels[c.level].push(b);carry=null;state='settle';settleT=0;settleMax=0;knock(480,.07,.35);vib(20);updHud()}
+// Placing on the top row: press a glowing spot, slide along the block (Orta a little, Zor a lot), let go to drop it.
+let aim=null;
+function startAim(slot,e){const c=carry,g=ghosts.find(x=>x.userData.slot===slot);if(!g)return;
+ const ax=rowAxis(c),s0=scr(g.position),d=scr(g.position.clone().add(ax)).sub(s0);
+ aim={id:e.pointerId,slot,x0:e.clientX,y0:e.clientY,d,len:Math.max(d.length(),1),off:0,g,home:g.position.clone(),ax,max:DIFF[diff].slide||0};
+ for(const x of ghosts)if(x!==g)x.visible=false}
+function moveAim(e){const a=aim;if(!a.max)return;let o=((e.clientX-a.x0)*a.d.x+(e.clientY-a.y0)*a.d.y)/(a.len*a.len);
+ o=Math.max(-a.max,Math.min(a.max,o));if(Math.abs(o)<.06)o=0;a.off=o;a.g.position.copy(a.home).addScaledVector(a.ax,o)}
 function pickGhost(x,y,near){if(!ghosts.length)return null;ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
  const h=ray.intersectObjects(ghosts,false);if(h.length)return h[0].object.userData.slot;if(!near)return null;
  let best=null,bd=90;for(const g of ghosts){const sp=scr(g.position);const d=Math.hypot(sp.x-x,sp.y-y);if(d<bd){bd=d;best=g.userData.slot}}return best}
@@ -662,7 +675,7 @@ function scr(v){const p=v.clone().project(cam);return new THREE.Vector2((p.x+1)/
 const ptrs=new Map();let camDrag=null,pinch=null;
 canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(ptrs.size===2){if(drag){drag=null;setSel(null)}camDrag=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),R,y:(a.y+b.y)/2,ty:camT.y};return}
- if(screen==='game'&&state==='place'){const g=pickGhost(e.clientX,e.clientY,false);if(g!=null){placeAt(g);return}tap={id:e.pointerId,x:e.clientX,y:e.clientY}}
+ if(screen==='game'&&state==='place'){const g=pickGhost(e.clientX,e.clientY,false);if(g!=null){startAim(g,e);return}tap={id:e.pointerId,x:e.clientX,y:e.clientY}}
  if(screen==='game'&&state==='play'){const b=pick(e.clientX,e.clientY);
   if(b){if(b.level>=lockedFrom()){toast('Üst sıralardan blok alınamaz');}
    else{audio();const t=b.body.translation(),r=b.body.rotation();
@@ -672,6 +685,7 @@ canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointer
     drag={b,id:e.pointerId,start,ax,dir,len:dir.length(),x0:e.clientX,y0:e.clientY,target:0,armed:false,t0:performance.now(),sg:Math.sign(ax.dot(fwd))||1};setSel(b);vib(15);knock(900,.03,.12);updHud();return}}}
  camDrag={id:e.pointerId,x:e.clientX,y:e.clientY}});
 canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(aim&&aim.id===e.pointerId){moveAim(e);return}
  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);R=clampR(pinch.R*pinch.d/Math.max(d,1));camT.y=clampY(pinch.ty+((a.y+b.y)/2-pinch.y)*.02);return}
  if(drag&&drag.id===e.pointerId){const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
   if(!drag.armed){const dist=Math.hypot(dx,dy);if(dist<4)return;
@@ -680,9 +694,10 @@ canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.
   drag.target=Math.max(-3.4,Math.min(3.4,drag.target*1.6));return}
  if(camDrag&&camDrag.id===e.pointerId){theta-=(e.clientX-camDrag.x)*.009;camT.y=clampY(camT.y+(e.clientY-camDrag.y)*.025);camDrag.x=e.clientX;camDrag.y=e.clientY}});
 let tap=null;
-function up(e){if(tap&&tap.id===e.pointerId){if(state==='place'&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<12){const g=pickGhost(e.clientX,e.clientY,true);if(g!=null)placeAt(g)}tap=null}ptrs.delete(e.pointerId);if(drag&&drag.id===e.pointerId){const d=drag,b=d.b;drag=null;
+function up(e){if(aim&&aim.id===e.pointerId){const a=aim;ptrs.delete(e.pointerId);placeAt(a.slot,a.off);return}
+if(tap&&tap.id===e.pointerId){if(state==='place'&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<12){const g=pickGhost(e.clientX,e.clientY,true);if(g!=null)placeAt(g)}tap=null}ptrs.delete(e.pointerId);if(drag&&drag.id===e.pointerId){const d=drag,b=d.b;drag=null;
   if(d.armed&&state==='play'){const t=b.body.translation(),c=(t.x-d.start.x)*d.ax.x+(t.z-d.start.z)*d.ax.z;
-   if(Math.abs(c)>1){startCarry(b,V(d.ax.x*Math.sign(c),0,d.ax.z*Math.sign(c)));return}
+   if(Math.abs(c)>1.7){startCarry(b,V(d.ax.x*Math.sign(c),0,d.ax.z*Math.sign(c)));return}
    b.body.setLinvel({x:0,y:0,z:0},true)}
   setSel(null)}if(camDrag&&camDrag.id===e.pointerId)camDrag=null;if(ptrs.size<2)pinch=null}
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
@@ -876,7 +891,10 @@ $('#t-music').onclick=()=>{S.music=!S.music;save();renderSettings();ctx();music(
 $('#t-vib').onclick=()=>{S.vib=!S.vib;save();renderSettings();vib(40)};
 $('#t-lang').onclick=()=>toast('Şimdilik yalnız Türkçe');
 $('#t-q').onclick=()=>{S.hq=!S.hq;save();renderSettings();applyQuality()};
-$('#t-stack').onclick=()=>{S.stack=!S.stack;save();renderSettings()};
+$('#t-stack').onclick=()=>{S.stack=!S.stack;save();renderSettings();renderStk()};
+function renderStk(){for(const b of $$('.stk button'))b.classList.toggle('on',(b.dataset.s==='1')===S.stack)}
+for(const b of $$('.stk button'))b.addEventListener('click',()=>{audio();S.stack=b.dataset.s==='1';save();renderStk();renderSettings()});
+renderStk();
 $('#t-t').onclick=()=>{S.turn=S.turn===0?60:S.turn===60?30:0;save();renderSettings();dinfo()};
 $('#t-name').oninput=e=>{S.name=cleanName(e.target.value);save()};
 $('#t-priv').onclick=()=>{window.open('https://deliiix.github.io/blok-kule/privacy.html','_blank','noopener')};
