@@ -1,0 +1,396 @@
+// Kulego end-to-end tests. Run: cd tests && npm install && npx playwright install chromium && node e2e.cjs
+// Optional: node e2e.cjs <filter>  (runs tests whose name contains the filter)
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const WEB_PORT = 8124, PEER_PORT = 9124;
+const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css',
+  '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.md': 'text/plain' };
+
+// ---------- tiny static server; index.html gets a test hook so tests can read game state ----------
+function startWeb() {
+  return new Promise(res => {
+    const srv = http.createServer((req, rsp) => {
+      let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      if (p === '/') p = '/index.html';
+      const f = path.join(ROOT, p);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
+      let body = fs.readFileSync(f);
+      if (p === '/index.html') {
+        body = body.toString().replace('try{await RAPIER.init()', 'window.__T={ev:x=>eval(x)};try{await RAPIER.init()');
+      }
+      rsp.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
+      rsp.end(body);
+    });
+    srv.listen(WEB_PORT, '127.0.0.1', () => res(srv));
+  });
+}
+let peerSrv = null;
+function startPeer() {
+  if (peerSrv) return Promise.resolve();
+  const { PeerServer } = require('peer');
+  return new Promise(res => { peerSrv = PeerServer({ port: PEER_PORT, host: '127.0.0.1', path: '/' }, () => res()); });
+}
+
+// ---------- helpers ----------
+let browser;
+const URL0 = `http://127.0.0.1:${WEB_PORT}/index.html`;
+async function open(opt = {}) {
+  const ctx = await browser.newContext({ viewport: opt.viewport || { width: 375, height: 740 }, hasTouch: !!opt.touch });
+  if (opt.peer) await ctx.addInitScript(`window.__PEER={host:'127.0.0.1',port:${PEER_PORT},path:'/',secure:false,debug:0}`);
+  const page = await ctx.newPage();
+  page.errors = []; page.external = [];
+  page.on('pageerror', e => page.errors.push(e.message));
+  // Everything must come from the app itself: record and block any other host.
+  await page.route('**/*', r => {
+    const u = new URL(r.request().url());
+    if (u.hostname === '127.0.0.1' || u.protocol === 'data:' || u.protocol === 'blob:') return r.continue();
+    page.external.push(u.href); return r.abort();
+  });
+  if (opt.storage) await ctx.addInitScript(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, opt.storage);
+  await page.goto(URL0);
+  await page.waitForSelector('#s-splash.on', { timeout: 30000 });
+  return page;
+}
+const ev = (p, code) => p.evaluate(c => window.__T.ev(c), code);
+async function until(p, code, ms = 8000, step = 100) {
+  const t0 = Date.now();
+  for (;;) { const v = await ev(p, code); if (v) return v; if (Date.now() - t0 > ms) throw new Error('timeout: ' + code); await p.waitForTimeout(step); }
+}
+const screen = p => ev(p, 'screen');
+const st = p => ev(p, 'state');
+
+// Real input: finds a loose, visible block and drags it out with the mouse (or touch pointer events).
+async function pullWithPointer(p, touch) {
+  for (let turn = 0; turn < 8; turn++) {
+    const c = await ev(p, `(()=>{const lf=lockedFrom();for(let l=2;l<lf;l++)for(const b of levels[l]){if(b.slip>=.15)continue;
+      const t=b.body.translation(),r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
+      const s0=scr(new THREE.Vector3(t.x,t.y,t.z)),s1=scr(new THREE.Vector3(t.x,t.y,t.z).add(ax)),d=s1.clone().sub(s0);
+      if(d.length()<40||s0.x<30||s0.x>innerWidth-30||s0.y<90||s0.y>innerHeight-120)continue;
+      if(pick(s0.x,s0.y)!==b)continue;return {i:blocks.indexOf(b),x:s0.x,y:s0.y,dx:d.x,dy:d.y,len:d.length()}}return null})()`);
+    if (!c) { await ev(p, 'theta+=.7'); await p.waitForTimeout(150); continue; }
+    const steps = 40, k = 1.7 * c.len, ux = c.dx / c.len, uy = c.dy / c.len;
+    if (touch) {
+      const fire = (type, x, y) => p.evaluate(([type, x, y]) => document.getElementById('c').dispatchEvent(new PointerEvent(type,
+        { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true })), [type, x, y]);
+      await fire('pointerdown', c.x, c.y);
+      for (let i = 1; i <= steps; i++) { await fire('pointermove', c.x + ux * k * i / steps, c.y + uy * k * i / steps); await p.waitForTimeout(25); }
+      await p.waitForTimeout(400);
+      await fire('pointerup', c.x + ux * k, c.y + uy * k);
+    } else {
+      await p.mouse.move(c.x, c.y); await p.mouse.down();
+      for (let i = 1; i <= steps; i++) { await p.mouse.move(c.x + ux * k * i / steps, c.y + uy * k * i / steps); await p.waitForTimeout(25); }
+      await p.waitForTimeout(400); await p.mouse.up();
+    }
+    const s = await st(p);
+    if (s !== 'play') return { block: c.i, state: s };
+    await ev(p, 'theta+=.7');
+  }
+  return null;
+}
+async function placeWithPointer(p) {
+  await until(p, `state==='place'||state==='settle'||state==='play'||state==='over'||state==='handoff'`, 6000);
+  if (await st(p) === 'place') {
+    const g = await ev(p, `(()=>{const s=scr(ghosts[0].position);return {x:s.x,y:s.y}})()`);
+    await p.mouse.click(g.x, g.y);
+  }
+  await until(p, `state==='play'||state==='over'||state==='handoff'||state==='wait'`, 9000);
+}
+async function startSingle(p, extra = '', seed = 4242) { await ev(p, `${extra};startGame('single','orta',${seed})`); await until(p, `screen==='game'&&state==='play'`); }
+async function knockOver(p) { await ev(p, `for(const b of levels[levels.length-1])b.body.applyImpulse({x:40,y:0,z:25},true)`); }
+
+// ---------- tests ----------
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+
+test('açılış: dış bağlantı olmadan yüklenir, hata yok', async () => {
+  const p = await open();
+  if (p.external.length) throw new Error('dış istek: ' + p.external.join(', '));
+  const font = await p.evaluate(() => document.fonts.check("700 20px 'Baloo 2'"));
+  if (!font) throw new Error('Baloo 2 yazı tipi yüklenmedi');
+  if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+test('oyun başlangıcı: tek oyuncu açılır, kule ayakta', async () => {
+  const p = await open();
+  await p.click('#s-splash .big'); await p.click('text=Tek Oyuncu'); await p.click('#b-start1');
+  await until(p, `screen==='game'&&state==='play'`);
+  if (await ev(p, 'checkFall()')) throw new Error('kule başlangıçta devrik');
+});
+
+test('fizik: yeni kule kendi kendine oynamaz (3 sn)', async () => {
+  const p = await open();
+  const r = await ev(p, `(()=>{build('zor',11);const P=blocks.map(b=>{const t=b.body.translation();return [t.x,t.y,t.z]});for(const b of blocks)b.body.wakeUp();
+    let mm=0;for(let i=0;i<720;i++){world.step();mm=Math.max(mm,maxMotion())}let d=0;blocks.forEach((b,i)=>{const t=b.body.translation();d=Math.max(d,Math.hypot(t.x-P[i][0],t.y-P[i][1],t.z-P[i][2]))});return {mm,d,fall:checkFall()}})()`);
+  if (r.fall || r.mm > 0.08 || r.d > 0.01) throw new Error('kule oynuyor: ' + JSON.stringify(r));
+});
+
+test('blok seçme: dokununca seçilir, oklar çıkar', async () => {
+  const p = await open(); await startSingle(p);
+  const c = await ev(p, `(()=>{for(let l=3;l<NL;l++)for(const b of levels[l]){const t=b.body.translation();const s=scr(new THREE.Vector3(t.x,t.y,t.z));
+    if(s.x>30&&s.x<innerWidth-30&&s.y>90&&s.y<innerHeight-120&&pick(s.x,s.y)===b)return {x:s.x,y:s.y}}return null})()`);
+  if (!c) throw new Error('blok ekranda bulunamadı');
+  await p.mouse.move(c.x, c.y); await p.mouse.down(); await p.waitForTimeout(150);
+  const sel = await ev(p, `!!sel&&arrows[0].visible`); await p.mouse.up();
+  if (!sel) throw new Error('blok seçilmedi');
+});
+
+test('blok çekme + yerleştirme (fare): kule uzar, skor 1', async () => {
+  const p = await open(); await startSingle(p, 'S.stack=true');
+  const r = await pullWithPointer(p, false); if (!r) throw new Error('çekilebilir blok bulunamadı');
+  await placeWithPointer(p);
+  const s = await ev(p, `({state,score:scores[0],lv:levels.length})`);
+  if (s.state !== 'play' || s.score !== 1 || s.lv !== 19) throw new Error(JSON.stringify(s));
+});
+
+test('blok çekme (dokunmatik): kutuya atma modu', async () => {
+  const p = await open({ touch: true }); await startSingle(p, 'S.stack=false');
+  const r = await pullWithPointer(p, true); if (!r) throw new Error('çekilebilir blok bulunamadı');
+  await until(p, `state==='play'||state==='over'`, 9000);
+  const s = await ev(p, `({state,score:scores[0],lv:levels.length,out:blocks.filter(b=>b.out).length})`);
+  if (s.state !== 'play' || s.score !== 1 || s.lv !== 18 || s.out !== 1) throw new Error(JSON.stringify(s));
+});
+
+test('üst katlardan çekme: kule devrilmez (iki mod, 8 deneme)', async () => {
+  const p = await open();
+  const bad = [];
+  for (let t = 0; t < 8; t++) {
+    await ev(p, `S.stack=${t % 2 === 0};startGame('single','orta')`);
+    const lv = await ev(p, `(()=>{const lf=lockedFrom();const c=[];for(let l=0;l<lf;l++)for(const b of levels[l])if(b.slip<.15)c.push(b);c.sort((a,b)=>b.level-a.level);const b=c[${t}%Math.min(6,c.length)];
+      const tt=b.body.translation(),r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
+      drag={b,id:1,start:new THREE.Vector3(tt.x,tt.y,tt.z),ax,dir:new THREE.Vector2(1,0),len:50,x0:0,y0:0,target:0,armed:true,t0:0,sg:1};setSel(b);b.body.wakeUp();b.body.lockRotations(true,true);b.col.setFriction(b.slip);return b.level})()`);
+    for (let i = 0; i < 50 && await st(p) === 'play'; i++) { await ev(p, 'if(drag)drag.target=Math.min(3.4,drag.target+.25)'); await p.waitForTimeout(80); }
+    for (let i = 0; i < 90; i++) { const s = await st(p); if (s === 'place') await ev(p, 'placeAt(carry.free[0])'); if (s === 'play' || s === 'over') break; await p.waitForTimeout(100); }
+    await p.waitForTimeout(1500);
+    if (await st(p) === 'over') bad.push(lv);
+    await ev(p, 'drag=null;setSel(null)');
+  }
+  if (bad.length) throw new Error('devrilen denemeler (kat): ' + bad.join(','));
+});
+
+test('devrilme algılama + skor kaydı', async () => {
+  const p = await open(); await startSingle(p);
+  await ev(p, 'scores[0]=5');
+  await knockOver(p);
+  await until(p, `state==='over'`, 6000);
+  await until(p, `screen==='result'`, 6000);
+  const saved = await ev(p, `JSON.parse(localStorage.getItem('bk_scores')).orta[0].s`);
+  if (saved !== 5) throw new Error('skor kaydedilmedi: ' + saved);
+});
+
+test('düşük FPS (CPU 6x yavaş): blok çekme çalışır, kule durur', async () => {
+  const p = await open(); const cdp = await p.context().newCDPSession(p);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  await startSingle(p, 'S.stack=true');
+  await p.waitForTimeout(2000);
+  if (await st(p) !== 'play') throw new Error('kule kendiliğinden devrildi');
+  const r = await pullWithPointer(p, false);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  if (!r) throw new Error('çekilebilir blok bulunamadı');
+  await placeWithPointer(p);
+  if (await st(p) !== 'play') throw new Error('durum: ' + await st(p));
+});
+
+test('ayarlar kaydedilir ve yeniden açılışta korunur', async () => {
+  const p = await open();
+  await p.click('#s-splash .link');
+  await p.click('#t-sound'); await p.click('#t-stack'); await p.fill('#t-name', 'Deneme');
+  await p.reload(); await p.waitForSelector('#s-splash.on');
+  const s = await ev(p, '({sound:S.sound,stack:S.stack,name:S.name})');
+  if (s.sound !== false || s.stack !== false || s.name !== 'Deneme') throw new Error(JSON.stringify(s));
+});
+
+test('bozuk kayıtlar oyunu çökertmez', async () => {
+  const p = await open({ storage: { bk_set: '{bozuk', bk_scores: '{"orta":[{"s":"x"},null,5]}', bk_opp: '"metin"' } });
+  await ev(p, `show('scores')`); await p.click('#sc-tab [data-t=f]');
+  await startSingle(p);
+  if (p.errors.length) throw new Error(p.errors.join('; '));
+  const n = await ev(p, 'myName()'); if (!/^Misafir\d{4}$/.test(n)) throw new Error('ad: ' + n);
+});
+
+test('profil fotoğrafı: küçültülür, büyük veri reddedilir', async () => {
+  const p = await open();
+  await p.click('#s-splash .link');
+  const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const g = c.getContext('2d');
+    g.fillStyle = '#c33'; g.fillRect(0, 0, 1200, 900); return c.toDataURL('image/png').split(',')[1]; });
+  await p.setInputFiles('#t-file', { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await until(p, `S.av==='photo'&&S.photo.length>0`);
+  const len = await ev(p, 'S.photo.length'); if (len > 20000) throw new Error('fotoğraf çok büyük: ' + len);
+  const rej = await ev(p, `avHTML({av:'photo',ph:'data:image/png;base64,'+'A'.repeat(70000)})===AV.m.svg`);
+  if (!rej) throw new Error('büyük fotoğraf reddedilmedi');
+});
+
+test('verilerimi sil: kayıtlar temizlenir', async () => {
+  const p = await open({ storage: { bk_scores: '{"orta":[{"s":7,"n":"X","d":"1"}]}', bk_opp: '[{"n":"Y","w":1,"l":0}]' } });
+  await ev(p, `S.name='Ali';save()`);
+  await p.click('#s-splash .link'); await p.click('#t-wipe'); await p.click('#t-wipe');
+  const left = await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('bk_') && k !== 'bk_set'));
+  const name = await ev(p, 'S.name');
+  if (left.length || name) throw new Error('silinmedi: ' + left.join(',') + ' ' + name);
+});
+
+test('WebGL bağlamı kaybolursa oyun duraklar, geri gelince çizim sürer', async () => {
+  const p = await open(); await startSingle(p);
+  await ev(p, `window.__lc=renderer.getContext().getExtension('WEBGL_lose_context');__lc.loseContext()`);
+  await until(p, `screen==='pause'`, 3000);
+  await ev(p, `__lc.restoreContext()`); await p.waitForTimeout(500);
+  await p.click('#b-resume'); await p.waitForTimeout(800);
+  if (await ev(p, 'renderer.getContext().isContextLost()')) throw new Error('bağlam geri gelmedi');
+  if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+test('duraklatma ve devam', async () => {
+  const p = await open(); await startSingle(p);
+  await p.click('#pz'); if (await screen(p) !== 'pause') throw new Error('duraklamadı');
+  await p.click('#b-resume'); if (await st(p) !== 'play') throw new Error('devam etmedi');
+});
+
+test('Android geri tuşu ve arka plan kancaları', async () => {
+  const p = await open(); await startSingle(p);
+  if (await ev(p, 'kulegoBack()') !== 'ok' || await screen(p) !== 'pause') throw new Error('oyunda geri → duraklat olmadı');
+  await ev(p, 'kulegoBack()'); if (await st(p) !== 'play') throw new Error('duraklatmada geri → devam olmadı');
+  await ev(p, 'kulegoPause()'); if (await screen(p) !== 'pause') throw new Error('arka plan → duraklat olmadı');
+  await ev(p, `toMenu();show('settings')`); await ev(p, 'kulegoBack()');
+  if (await ev(p, 'kulegoBack()') !== 'exit') throw new Error('menüde geri → çıkış olmadı');
+});
+
+test('aynı telefonda iki kişi: sıra devri sonrası kule ayakta', async () => {
+  const p = await open(); await ev(p, `S.stack=true;startGame('two','orta')`);
+  await p.click('#b-cont');
+  const r = await pullWithPointer(p, false); if (!r) throw new Error('çekilebilir blok bulunamadı');
+  await placeWithPointer(p);
+  if (await screen(p) !== 'hand') throw new Error('sıra devri ekranı yok: ' + await screen(p));
+  await p.click('#b-cont'); await p.waitForTimeout(3000);
+  const s = await ev(p, '({state,cur,sc:scores})');
+  if (s.state !== 'play' || s.cur !== 1 || s.sc[0] !== 1) throw new Error(JSON.stringify(s));
+});
+
+for (const vp of [[320, 568], [360, 800], [412, 915], [768, 1024]]) {
+  test(`ekran ${vp[0]}x${vp[1]}: hiçbir ekranda taşma yok`, async () => {
+    const p = await open({ viewport: { width: vp[0], height: vp[1] } });
+    const bad = [];
+    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pause', 'result']) {
+      await ev(p, `netStop();show('${id}')`); if (id === 'online') await ev(p, 'netStop()');
+      const o = await p.evaluate(w => [...document.querySelectorAll('.scr.on *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > w + 1).length, vp[0]);
+      if (o) bad.push(id);
+    }
+    if (bad.length) throw new Error('taşan ekranlar: ' + bad.join(','));
+  });
+}
+
+// ---------- online ----------
+async function pair() {
+  await startPeer();
+  const A = await open({ peer: true }), B = await open({ peer: true });
+  await ev(A, `S.stack=true;S.turn=0;save()`); await ev(B, `S.stack=false;S.turn=30;save()`);
+  await A.click('#s-splash .big'); await B.click('#s-splash .big');
+  await A.click('text=Online Oyun'); await B.click('text=Online Oyun');
+  await until(A, `screen==='game'`, 30000); await until(B, `screen==='game'`, 30000);
+  await A.waitForTimeout(300);
+  const act = (await ev(A, 'cur===netMe')) ? A : B, pas = act === A ? B : A;
+  return { A, B, act, pas };
+}
+async function netTurn(act) {
+  await ev(act, `(()=>{const b=levels[5][1];const r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();const t=b.body.translation();b.body.setTranslation({x:t.x+ax.x*2.2,y:t.y,z:t.z+ax.z*2.2},true);startCarry(b,ax)})()`);
+  for (let i = 0; i < 60; i++) { const s = await st(act); if (s === 'place') await ev(act, 'placeAt(carry.free[0])'); if (s === 'wait') return; await act.waitForTimeout(150); }
+  throw new Error('tur bitmedi');
+}
+
+test('online: eşleşme, kurallar eşit, sıra devri, konumlar aynı', async () => {
+  const { A, B, act, pas } = await pair();
+  const ra = await ev(A, '({stack:stackMode,turn:turnSec})'), rb = await ev(B, '({stack:stackMode,turn:turnSec})');
+  if (JSON.stringify(ra) !== JSON.stringify(rb)) throw new Error('kurallar farklı: ' + JSON.stringify([ra, rb]));
+  await netTurn(act);
+  await until(pas, `state==='play'&&cur===netMe`, 5000);
+  const [pa, pb] = await Promise.all([act, pas].map(p => ev(p, 'blocks.map(b=>{const t=b.body.translation();return [t.x,t.y,t.z]})')));
+  let d = 0; pa.forEach((v, i) => v.forEach((x, j) => d = Math.max(d, Math.abs(x - pb[i][j]))));
+  if (d > 1e-6) throw new Error('konum farkı ' + d);
+  const sc = await ev(pas, 'scores'); if (sc[1 - await ev(pas, 'netMe')] !== 1) throw new Error('skor eşitlenmedi ' + sc);
+  await pas.waitForTimeout(2000);
+  if (await st(pas) !== 'play') throw new Error('devir sonrası kule devrildi');
+  for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
+  await A.context().close(); await B.context().close();
+});
+
+test('online: hatalı ve tekrarlanan mesajlar reddedilir', async () => {
+  const { A, B, act, pas } = await pair();
+  const before = await ev(pas, 'JSON.stringify({state,cur,sc:scores,lv:levels.length})');
+  const raw = s => ev(act, `net.conn.send(${JSON.stringify(s)})`);
+  for (const m of ['{bozuk json', '123', 'null', '[]', '{"t":5}', '{"t":"p","p":"x"}', '{"t":"p","p":[1,2,3]}',
+    JSON.stringify({ t: 'p', p: Array(54 * 7).fill(1e9) }), JSON.stringify({ t: 'turn', n: 1, p: Array(54 * 7).fill(0), lv: [], sc: [1, 0], gt: 1 }),
+    JSON.stringify({ t: 'turn', n: 1, p: Array(54 * 7).fill(NaN), lv: Array(54).fill([0, 0]), sc: [99, 0], gt: 1 }),
+    JSON.stringify({ t: 'hi', n: '<img src=x onerror=alert(1)>', av: 'photo', ph: 'javascript:alert(1)' }),
+    JSON.stringify({ t: 'start', seed: 'x', first: 9 }), JSON.stringify({ t: 'start', seed: 5, first: 0, stack: true, ts: 0 }),
+    JSON.stringify({ t: 'hi', n: 'Başka', av: 'm' }), JSON.stringify({ t: 'over', r: 'hile' }), 'x'.repeat(200000)]) await raw(m);
+  const opp = await ev(pas, 'net.opp.n'); if (opp === 'Başka' || /</.test(opp)) throw new Error('rakip adı değişti: ' + opp);
+  await pas.waitForTimeout(800);
+  const after = await ev(pas, 'JSON.stringify({state,cur,sc:scores,lv:levels.length})');
+  if (before !== after) throw new Error('durum değişti: ' + before + ' → ' + after);
+  if (pas.errors.length) throw new Error('hata: ' + pas.errors.join('; '));
+  // a real turn still works afterwards, and replaying it is ignored
+  await ev(act, `window.__lastTurn=null;const _s=netSend;netSend=m=>{if(m&&m.t==='turn')window.__lastTurn=JSON.stringify(m);_s(m)}`);
+  await netTurn(act);
+  await until(pas, `state==='play'&&cur===netMe`, 5000);
+  const sc1 = await ev(pas, 'JSON.stringify(scores)');
+  await ev(act, `net.conn.send(window.__lastTurn)`); await pas.waitForTimeout(500);
+  if (await ev(pas, 'JSON.stringify(scores)') !== sc1 || await st(pas) !== 'play') throw new Error('tekrarlanan tur kabul edildi');
+  await A.context().close(); await B.context().close();
+});
+
+test('online: bağlantı kopması (rakip kapatır / sessiz kopma)', async () => {
+  let { A, B, act, pas } = await pair();
+  await act.context().close();
+  await until(pas, `screen==='result'`, 30000).catch(async e => { throw new Error('kapatma: ' + await ev(pas, 'JSON.stringify({screen,state,mode,open:net&&net.open})')) });
+  const t = await pas.textContent('#rs'); if (!/ayrıldı/.test(t)) throw new Error('mesaj: ' + t);
+  await pas.context().close();
+  ({ A, B, act, pas } = await pair());
+  // silent drop: the other side stops answering (no close event)
+  await ev(act, `net.conn.send=()=>{};clearInterval(hbT);net.conn.off('data')`);
+  await until(pas, `screen==='result'`, 35000);
+  await A.context().close(); await B.context().close();
+});
+
+test('online: sırası gelen oyuncu oynamazsa süre kuralı işler', async () => {
+  const { A, B, act, pas } = await pair();
+  await ev(pas, 'turnSec=1;timeLeft=1');
+  await until(pas, `state==='over'&&reason==='time'&&loser!==netMe`, 20000);
+  await A.context().close(); await B.context().close();
+});
+
+test('online: oda kodu ile bağlanma, yanlış kod', async () => {
+  await startPeer();
+  const A = await open({ peer: true }), B = await open({ peer: true });
+  await ev(A, `show('room')`); await A.click('#b-mkroom');
+  await until(A, `/^\\d{4}$/.test(document.querySelector('#rm-show').textContent)`, 10000);
+  const code = await A.textContent('#rm-show');
+  await ev(B, `show('room')`); await B.fill('#rm-code', code); await B.click('#b-join');
+  await until(A, `screen==='game'`, 15000); await until(B, `screen==='game'`, 15000);
+  const C = await open({ peer: true });
+  await ev(C, `show('room')`); await C.fill('#rm-code', '0000'); await C.click('#b-join');
+  await until(C, `/bulunamadı|Bağlanılamadı/.test(document.querySelector('#rm-msg').textContent)`, 15000);
+  for (const p of [A, B, C]) await p.context().close();
+});
+
+// ---------- runner ----------
+(async () => {
+  const filter = process.argv[2] || '';
+  const web = await startWeb();
+  browser = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] });
+  let fail = 0, n = 0;
+  for (const t of tests) {
+    if (filter && !t.name.includes(filter)) continue;
+    n++; const t0 = Date.now();
+    try {
+      await Promise.race([t.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('test zaman aşımı')), 120000))]);
+      console.log(`  ✓ ${t.name} (${((Date.now() - t0) / 1000).toFixed(1)} sn)`);
+    } catch (e) { fail++; console.log(`  ✗ ${t.name}\n      ${e.message.split('\n')[0]}`); }
+    for (const c of browser.contexts()) await c.close().catch(() => {});
+  }
+  console.log(`\n${n - fail}/${n} test geçti`);
+  await browser.close(); web.close();
+  process.exit(fail ? 1 : 0);
+})();

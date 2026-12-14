@@ -6,8 +6,7 @@
 <title>Kulego</title>
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta name="claude:search" content="Kulego, telefonda oynanan 3D fizikli bir blok kulesi oyunu. Oyuncu ahşap kuleden parmağıyla blok itip çeker, blok tepeye yerleşir; kuleyi deviren kaybeder. Tek oyunculu üç zorluk seviyesi, aynı telefonda iki kişilik mod, internet üzerinden rastgele rakiple ya da oda koduyla arkadaşla online oyun, hazır avatarlar, skor tablosu, ayarlar, müzik ve nasıl oynanır ekranı var. Sıcak bir oda arka planında ahşap tonlarında, turuncu düğmeli, dengede durma ve blok çekme türünde bir beceri oyunu.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts/baloo2.css">
 <style>
 :root{--ink:#fff4e6;--mut:#b9c2d6;--or:#ff8a1f;--gold:#ffcf3f;--navy:#1b2540;--navy2:#0f1628}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -262,7 +261,8 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
     <div class="row"><i data-ic="clock"></i><span>Sıra Süresi</span><button class="val" id="t-t">Yok <i data-ic="chev"></i></button></div>
     <div class="row"><i data-ic="help"></i><span>Nasıl Oynanır?</span><button class="val" data-go="help" aria-label="Nasıl oynanır">Aç <i data-ic="chev"></i></button></div>
     <div class="row"><i data-ic="user"></i><span>Oyuncu Adı</span><input id="t-name" maxlength="12" aria-label="Oyuncu adı"></div>
-    <div class="row" style="border:0"><i data-ic="user"></i><span>Avatar</span><div class="avpick" id="t-av"></div><input type="file" id="t-file" accept="image/*" hidden></div>
+    <div class="row"><i data-ic="user"></i><span>Avatar</span><div class="avpick" id="t-av"></div><input type="file" id="t-file" accept="image/*" hidden></div>
+    <div class="row" style="border:0"><i data-ic="user"></i><span>Gizlilik</span><button class="val" id="t-priv" aria-label="Gizlilik politikası">Oku <i data-ic="chev"></i></button><button class="val" id="t-wipe" aria-label="Verilerimi sil">Verilerimi Sil</button></div>
     <button class="btn nv" id="b-setok" style="max-width:240px;margin:12px auto 0"><i data-ic="home"></i>Ana Menü</button>
   </div>
 </section>
@@ -306,7 +306,7 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
 <button class="rot" id="rotl" aria-label="Kuleyi sola döndür"><i data-ic="rotl"></i></button><button class="rot" id="rotr" aria-label="Kuleyi sağa döndür"><i data-ic="rotr"></i></button>
 <div id="toast"></div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm","peerjs":"https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","rapier":"./vendor/rapier3d-compat.es.js","peerjs":"./vendor/peerjs.min.mjs"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import RAPIER from 'rapier';
@@ -346,8 +346,20 @@ let icN=0;for(const el of $$('[data-ic]')){const k=++icN;el.outerHTML=`<svg clas
 
 // ---------- storage / settings ----------
 const store={get(k,d){try{const v=localStorage.getItem('bk_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bk_'+k,JSON.stringify(v))}catch(e){}}};
-const S=Object.assign({sound:true,music:true,vib:true,hq:true,turn:0,name:'',av:'m',photo:'',stack:true},store.get('set',{}));
+// every stored value is checked: a corrupt or edited record falls back to defaults instead of breaking the game
+const PH_MAX=20000,okPhoto=p=>typeof p==='string'&&p.length<=PH_MAX&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
+const cleanName=v=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f<>]/g,'').trim().slice(0,12):'';
+const S={sound:true,music:true,vib:true,hq:true,turn:0,name:'',av:'m',photo:'',stack:true,guest:''};
+{const v=store.get('set',null);if(v&&typeof v==='object'&&!Array.isArray(v)){
+ for(const k of ['sound','music','vib','hq','stack'])if(typeof v[k]==='boolean')S[k]=v[k];
+ if(v.turn===30||v.turn===60)S.turn=v.turn;S.name=cleanName(v.name);
+ if(okPhoto(v.photo))S.photo=v.photo;if(v.av==='m'||v.av==='f'||(v.av==='photo'&&S.photo))S.av=v.av;
+ if(typeof v.guest==='string'&&/^Misafir\d{4}$/.test(v.guest))S.guest=v.guest}}
 if(S.name==='Sen')S.name='';if(!S.guest)S.guest='Misafir'+(1000+Math.floor(Math.random()*9000));store.set('set',S);
+const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+function getScores(){const v=store.get('scores',{}),o={};if(!v||typeof v!=='object'||Array.isArray(v))return o;
+ for(const k of ['kolay','orta','zor'])if(Array.isArray(v[k]))o[k]=v[k].filter(x=>x&&int(x.s,1,9999)).map(x=>({s:x.s,n:cleanName(x.n),d:typeof x.d==='string'?x.d.slice(0,12):''})).sort((a,b)=>b.s-a.s).slice(0,10);return o}
+function getOpp(){const v=store.get('opp',[]);return Array.isArray(v)?v.filter(x=>x&&typeof x.n==='string').map(x=>({n:cleanName(x.n)||'Rakip',w:int(x.w,0,1e6)?x.w:0,l:int(x.l,0,1e6)?x.l:0})).slice(-50):[]}
 const myName=()=>S.name||S.guest;
 const save=()=>store.set('set',S);
 // ---------- avatars (ready-made; more can be added later as rewards / purchases) ----------
@@ -355,7 +367,7 @@ const AV={
  m:{name:'Erkek',svg:'<svg class="avs" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#4aa6ff"/><path d="M9 64c2-12 10-17 23-17s21 5 23 17z" fill="#1f4f99"/><path d="M26 42h12v7c-4 3-8 3-12 0z" fill="#e0ad86"/><ellipse cx="18.8" cy="31" rx="3" ry="4" fill="#eab58f"/><ellipse cx="45.2" cy="31" rx="3" ry="4" fill="#eab58f"/><ellipse cx="32" cy="30" rx="13" ry="15" fill="#f2c29b"/><path d="M18.6 29c-1.6-12 5.4-18 13.6-18 8.6 0 15 6 13.2 18-1.6-5-3.6-8.4-6.6-9.6-4.6 3.4-11.6 4.6-20.2 9.6z" fill="#3b2314"/><circle cx="26.5" cy="31" r="1.9" fill="#2a1a10"/><circle cx="37.5" cy="31" r="1.9" fill="#2a1a10"/><path d="M23.4 26.6q3-2 6 0M34.6 26.6q3-2 6 0" stroke="#3b2314" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M27 37.2q5 4 10 0" stroke="#a0522d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'},
  f:{name:'Kadın',svg:'<svg class="avs" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#ff8fb1"/><path d="M16 33c-2-15 6-23 16-23s18 8 16 23c0 8 2 14 5 19H11c3-5 5-11 5-19z" fill="#6b3418"/><path d="M11 64c2-11 9-16 21-16s19 5 21 16z" fill="#c2185b"/><path d="M27 42h10v7c-3 2.6-7 2.6-10 0z" fill="#e0ad86"/><ellipse cx="32" cy="31" rx="12.5" ry="14.5" fill="#f5c9a5"/><path d="M19.4 31c-.6-10.6 5.4-16.6 12.6-16.6s13.4 6 12.8 15.4c-6.4-1-11.4-4.4-14-9.4-2 5-6 8.6-11.4 10.6z" fill="#7a3d1c"/><circle cx="26.8" cy="32" r="1.9" fill="#2a1a10"/><circle cx="37.2" cy="32" r="1.9" fill="#2a1a10"/><path d="M24.4 30.4l-1.6-1.2M39.6 30.4l1.6-1.2" stroke="#2a1a10" stroke-width="1.2" stroke-linecap="round"/><circle cx="24.4" cy="36.6" r="2.4" fill="#ff7a9a" opacity=".45"/><circle cx="39.6" cy="36.6" r="2.4" fill="#ff7a9a" opacity=".45"/><path d="M28.4 38.6q3.6 3 7.2 0" stroke="#d6336c" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>'}};
 const myProf=()=>({n:myName(),av:S.av,ph:S.av==='photo'?S.photo:''});
-function avHTML(pr){if(pr&&pr.av==='photo'&&pr.ph&&/^data:image\//.test(pr.ph))return `<img alt="" src="${pr.ph}">`;return (AV[pr&&pr.av]||AV.m).svg}
+function avHTML(pr){if(pr&&pr.av==='photo'&&okPhoto(pr.ph))return `<img alt="" src="${pr.ph}">`;return (AV[pr&&pr.av]||AV.m).svg}
 function setAv(el,pr){el.innerHTML=avHTML(pr)}
 const DIFF={
  kolay:{name:'Kolay',fr:0.65,tight:0,sl:.04,st:.2,info:'Her sırada gevşek blok var'},
@@ -406,7 +418,9 @@ function tone(f,t,d,v,type){const a=ac,o=a.createOscillator(),g=a.createGain();o
 
 // ---------- three ----------
 const canvas=$('#c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+const renderer=(()=>{try{return new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('#lmsg').textContent='Bu cihazda 3B grafik (WebGL) açılamadı. Tarayıcını ya da Android System WebView uygulamasını güncelle.';throw e}})();
+// GPU memory pressure can drop the WebGL context; three.js rebuilds it on restore, the game is paused meanwhile
+canvas.addEventListener('webglcontextlost',()=>{try{window.kulegoPause&&window.kulegoPause()}catch(e){}});
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -456,7 +470,7 @@ let baseR=18;addEventListener('resize',resize);
 // ---------- physics / game state ----------
 const HOLD=220,L=3,H=.6,W=1,GAP=.03,NL=18,G=-40,STEP=1/240,FORCE=1.2;
 let world=null,blocks=[],levels=[],diff='orta',mode='single',state='menu';
-let cur=0,scores=[0,0],timeLeft=0,gameTime=0,drag=null,carry=null,settleT=0,settleMax=0,overT=0,loser=-1,reason='';
+let turnSec=0,turnNo=0,cur=0,scores=[0,0],timeLeft=0,gameTime=0,drag=null,carry=null,settleT=0,settleMax=0,overT=0,loser=-1,reason='';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const geo=new THREE.BoxGeometry(L,H,W);
 
@@ -508,19 +522,19 @@ function pos(b){const t=b.body.translation();return tv.set(t.x,t.y,t.z)}
 
 let P=[{n:'',av:'m'},{n:'Rakip',av:'f'}];
 const pname=i=>P[i].n;
-function startGame(m,dk,sd,stk){hideGhosts();mode=m;diff=dk;build(dk,sd);stackMode=stk!=null?stk:S.stack;boxGrp.visible=!stackMode;
+function startGame(m,dk,sd,stk,ts){hideGhosts();mode=m;diff=dk;turnSec=ts!=null?ts:S.turn;turnNo=0;build(dk,sd);stackMode=stk!=null?stk:S.stack;boxGrp.visible=!stackMode;
  if(m!=='net')P=[myProf(),{n:'Rakip',av:S.av==='f'?'m':'f'}];cur=0;scores=[0,0];drag=carry=null;loser=-1;gameTime=0;
  camT.y=NL*H*.47;theta=.6;R=baseR*(stackMode?1.22:1.34);
  if(mode==='two'){showHand(true)}else if(mode!=='net'){beginTurn()}}
-function beginTurn(){timeLeft=S.turn||0;state='play';show('game');updHud();if(mode==='net')toast('Sıra sende!')}
-function waitTurn(){state='wait';drag=null;setSel(null);show('game');updHud()}
+function beginTurn(){timeLeft=turnSec;state='play';show('game');updHud();if(mode==='net')toast('Sıra sende!')}
+function waitTurn(){timeLeft=turnSec;waitT=performance.now();state='wait';drag=null;setSel(null);show('game');updHud()}
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
 function updHud(){
  const two=mode!=='single';
  $('#hav').className='av p'+(two?cur:0);setAv($('#hav'),P[cur]);setAv($('#nxa'),P[1-cur]);
  $('#hname').textContent=pname(cur);$('#hscore').textContent=scores[cur];
  $('#nx').style.visibility=two?'visible':'hidden';$('#nxn').textContent=pname(1-cur);$('#nxa').className='av p'+(1-cur);
- if(S.turn){const s=Math.max(0,Math.ceil(timeLeft));$('#hlab').style.display='block';$('#htime').textContent=mmss(s);$('#tm').classList.toggle('warn',s<=10)}
+ if(turnSec){const s=Math.max(0,Math.ceil(timeLeft));$('#hlab').style.display='block';$('#htime').textContent=mmss(s);$('#tm').classList.toggle('warn',s<=10)}
  else{$('#hlab').style.display='none';$('#htime').textContent=mmss(gameTime);$('#tm').classList.remove('warn')}
  $('#hintt').textContent=state==='wait'?'Rakip oynuyor…':state==='place'?'Bloğu koyacağın yere dokun':state==='carry'?'Blok taşınıyor…':state==='settle'?'Kule duruluyor…':(drag&&drag.stuck>.25?'Sıkışık blok! Zorlama':sel?'Ok yönünde sürükle':'Blok seç ve çek');
 }
@@ -531,7 +545,7 @@ function showHand(first){state='handoff';
  show('hand')}
 
 function endTurn(){scores[cur]++;knock(700,.06,.25);
- if(mode==='net'){netSend({t:'turn',p:poses(true),lv:blocks.map(b=>[b.level,b.slot==null?-1:b.slot]),sc:scores,gt:gameTime});cur=1-cur;rp=null;waitTurn()}
+ if(mode==='net'){netSend({t:'turn',n:++turnNo,p:poses(true),lv:blocks.map(b=>[b.level,b.slot==null?-1:b.slot]),sc:scores,gt:gameTime});cur=1-cur;rp=null;waitTurn()}
  else if(mode==='two'){cur=1-cur;showHand(false)}else{toast('+1 blok');beginTurn()}}
 function gameOver(why){if(state==='over')return;state='over';overT=0;reason=why;loser=cur;drag=null;
  if(mode==='net'&&cur===netMe&&why!=='left')netSend({t:'over',r:why});
@@ -545,9 +559,9 @@ function showResult(){
  if(mode==='net'){const me=netMe;win=loser!==me;title=win?'Kazandın!':'Kaybettin';
   sub=reason==='left'?'Rakip oyundan ayrıldı.':reason==='fall'?(win?`${pname(loser)} kuleyi devirdi. Tebrikler!`:'Kuleyi devirdin. Bir dahaki sefere!'):(win?`${pname(loser)} için süre doldu. Tebrikler!`:'Süren doldu.');
   label='Çekilen bloklar';val=`${scores[me]} – ${scores[1-me]}`;rec=`${pname(me)} – ${pname(1-me)}`;
-  if(!netRecorded){netRecorded=true;const h=store.get('opp',[]);let o=h.find(x=>x.n===pname(1-me));if(!o){o={n:pname(1-me),w:0,l:0};h.push(o)}if(win)o.w++;else o.l++;store.set('opp',h.slice(-50))}}
+  if(!netRecorded){netRecorded=true;const h=getOpp();let o=h.find(x=>x.n===pname(1-me));if(!o){o={n:pname(1-me),w:0,l:0};h.push(o)}if(win)o.w++;else o.l++;store.set('opp',h.slice(-50))}}
  else if(two){const w=1-loser;win=true;title=`${pname(w)} Kazandı!`;sub=reason==='fall'?`${pname(loser)} kuleyi devirdi. Tebrikler!`:`${pname(loser)} için süre doldu. Tebrikler!`;label='Çekilen bloklar';val=`${scores[0]} – ${scores[1]}`}
- else{const all=store.get('scores',{});const list=all[diff]||[];const best=list.length?list[0].s:0;const s=scores[0];
+ else{const all=getScores();const list=all[diff]||[];const best=list.length?list[0].s:0;const s=scores[0];
   const isRec=s>0&&s>best;win=isRec;
   if(s>0){list.push({s,n:myName(),d:new Date().toLocaleDateString('tr-TR')});list.sort((a,b)=>b.s-a.s);all[diff]=list.slice(0,10);store.set('scores',all)}
   title=isRec?'Kazandın!':(reason==='fall'?'Kule Devrildi!':'Süre Doldu!');sub=isRec?'Yeni rekor! Tebrikler!':(s>0?'Bir dahakine daha yükseğe!':'Bir daha dene!');
@@ -675,8 +689,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(state==='wait')gameTime+=dt;
   if(!remote&&(state==='play'||state==='carry'||state==='settle'||state==='place')){gameTime+=dt;if(checkFall())gameOver('fall')}
   if(state==='place'){ghostMat.opacity=.35+.2*Math.sin(now/180)}
-  if(state==='play'){if(S.turn){timeLeft-=dt;if(timeLeft<=0)gameOver('time')}updHud()}
-  else if(state==='wait')updHud();
+  if(state==='play'){if(turnSec){timeLeft-=dt;if(timeLeft<=0)gameOver('time')}updHud()}
+  // online: pausing does not stop your turn clock, and the waiting side keeps its own clock, so a stalled opponent loses on time
+  else if(state==='pause'&&mode==='net'&&cur===netMe&&turnSec){timeLeft-=dt;if(timeLeft<=0){show('game');gameOver('time')}}
+  else if(state==='wait'){if(mode==='net'&&turnSec){timeLeft=turnSec-(performance.now()-waitT)/1000;if(timeLeft<-12){state='over';overT=0;reason='time';loser=cur}}updHud()}
   else if(state==='settle'){settleMax+=dt;settleT=maxMotion()<.08?settleT+dt:0;if(settleT>.5||settleMax>4)endTurn()}
   else if(state==='over'){overT+=dt;if(overT>2.6&&screen==='game'){showResult()}}
  }
@@ -686,12 +702,18 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
 // ---------- online (peer to peer, PeerJS) ----------
 // Matching: random players meet in shared slots, friends meet with a 4-digit room code.
 // During a turn the active player runs the physics and streams block poses; the other side mirrors them.
-const NETV='kulego-v1-';
+// v2: messages are plain JSON text parsed by the game itself (bad data is dropped, never thrown); v1 clients do not meet v2 ones
+const NETV='kulego-v2-',MSG_MAX=120000,HB_MS=2000,HB_DEAD=20000;
 const PEER_OPT=window.__PEER||{debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
-let PeerCls=null,net=null,netGen=0,netMe=0,rp=null,lastSend=0,netRecorded=false;
+let PeerCls=null,net=null,netGen=0,netMe=0,rp=null,lastSend=0,netRecorded=false,hbT=0,waitT=0;
+const tx=(c,m)=>{try{c.send(JSON.stringify(m))}catch(e){}};
+const rx=d=>{if(typeof d!=='string'||d.length>MSG_MAX)return null;try{const o=JSON.parse(d);return o&&typeof o==='object'&&!Array.isArray(o)&&typeof o.t==='string'?o:null}catch(e){return null}};
+// a waiting host whose link to the broker breaks: try to reconnect, give up on fatal errors
+function watchPeer(p,g,fail){p.on('disconnected',()=>{if(g===netGen&&!(net&&net.conn)&&!p.destroyed)setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch(e){}},1000)});
+ p.on('error',e=>{if(g!==netGen||(net&&net.conn))return;const t=e&&e.type;if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'||t==='browser-incompatible'||t==='ssl-unavailable')fail(e)})}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function loadPeer(){if(!PeerCls){const m=await import('peerjs');PeerCls=m.Peer||(m.default&&(m.default.Peer||m.default))}return PeerCls}
-function netStop(){netGen++;const n=net;net=null;if(n){try{n.conn&&n.conn.close()}catch(e){}try{n.peer&&n.peer.destroy()}catch(e){}}}
+function netStop(){netGen++;clearInterval(hbT);hbT=0;const n=net;net=null;if(n){try{n.conn&&n.conn.close()}catch(e){}try{n.peer&&n.peer.destroy()}catch(e){}}}
 function mkPeer(id){return new Promise((res,rej)=>{const p=id?new PeerCls(id,PEER_OPT):new PeerCls(PEER_OPT);let done=false;
  const t=setTimeout(()=>{if(done)return;done=true;try{p.destroy()}catch(e){}rej({type:'timeout'})},10000);
  p.on('open',()=>{if(done)return;done=true;clearTimeout(t);res(p)});
@@ -700,13 +722,14 @@ function tryJoin(p,id){return new Promise(res=>{let done=false,c=null;
  const fin=v=>{if(done)return;done=true;clearTimeout(t);p.off('error',onErr);if(typeof v!=='object'&&c)try{c.close()}catch(e){}res(v)};
  const onErr=e=>fin(e&&e.type==='peer-unavailable'?'none':'fail');p.on('error',onErr);
  const t=setTimeout(()=>fin('fail'),8000);
- try{c=p.connect(id,{reliable:true,serialization:'json'})}catch(e){fin('fail');return}
- c.on('open',()=>c.send({t:'join',v:1}));
- c.on('data',d=>{if(d&&d.t==='ok')fin(c);else if(d&&d.t==='busy')fin('fail')});
+ try{c=p.connect(id,{reliable:true,serialization:'raw'})}catch(e){fin('fail');return}
+ c.on('open',()=>tx(c,{t:'join',v:2}));
+ c.on('data',r=>{const d=rx(r);if(d&&d.t==='ok')fin(c);else if(d&&d.t==='busy')fin('fail')});
  c.on('error',()=>fin('fail'))})}
-function hostWait(p,g){p.on('connection',c=>{c.on('data',function f(d){if(!d||d.t!=='join')return;c.off('data',f);
-  if(g!==netGen||!net||net.conn){c.send({t:'busy'});setTimeout(()=>{try{c.close()}catch(e){}},400);return}
-  c.send({t:'ok'});onMatched(p,c,true)})})}
+function hostWait(p,g){p.on('connection',c=>{if(c.serialization!=='raw'){setTimeout(()=>{try{c.close()}catch(e){}},400);return}
+  c.on('data',function f(r){const d=rx(r);if(!d||d.t!=='join'||d.v!==2)return;c.off('data',f);
+  if(g!==netGen||!net||net.conn){tx(c,{t:'busy'});setTimeout(()=>{try{c.close()}catch(e){}},400);return}
+  tx(c,{t:'ok'});onMatched(p,c,true)})})}
 function setOn(t,s,retry){$('#on-t').textContent=t;$('#on-s').textContent=s;$('#b-onretry').style.display=retry?'':'none'}
 function netFail(g,e){if(g!==netGen)return;netStop();setOn('Bağlanılamadı','İnternet bağlantını kontrol edip tekrar dene.',true)}
 $('#b-onretry').onclick=()=>startSearch();
@@ -721,7 +744,7 @@ async function startSearch(){netStop();const g=++netGen;setOn('Rakip Aranıyor�
   if(typeof r==='object'){onMatched(guest,r,false);return}
   if(r==='none'){let h=null;try{h=await mkPeer(id)}catch(e){}if(g!==netGen){try{h&&h.destroy()}catch(_){}return}
    if(!h){if(++tries>3){tries=0;k=k%3+1}await sleep(300+Math.random()*500);continue}   // slot just taken: join it
-   try{guest.destroy()}catch(_){}guest=null;net={peer:h,host:true};hostWait(h,g);
+   try{guest.destroy()}catch(_){}guest=null;net={peer:h,host:true};hostWait(h,g);watchPeer(h,g,e=>netFail(g,e));
    // the first slot is the meeting point; a host waiting elsewhere goes back to it after a while
    await sleep(k===1?20000:5000+Math.random()*2000);if(g!==netGen||(net&&net.conn))return;
    try{h.destroy()}catch(_){}net=null;k=1;tries=0;continue}
@@ -732,7 +755,7 @@ $('#rm-code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(
 $('#b-mkroom').onclick=async()=>{audio();netStop();const g=++netGen;$('#rm-msg').textContent='Oda kuruluyor…';
  try{await loadPeer()}catch(e){$('#rm-msg').textContent='Bağlanılamadı. İnternetini kontrol et.';return}
  for(let i=0;i<6&&g===netGen;i++){const code=String(1000+Math.floor(Math.random()*9000));
-  try{const h=await mkPeer(NETV+'r'+code);if(g!==netGen){try{h.destroy()}catch(_){}return}net={peer:h,host:true};hostWait(h,g);
+  try{const h=await mkPeer(NETV+'r'+code);if(g!==netGen){try{h.destroy()}catch(_){}return}net={peer:h,host:true};hostWait(h,g);watchPeer(h,g,()=>{netStop();roomReset();$('#rm-msg').textContent='Bağlantı koptu. İnternetini kontrol edip tekrar oda kur.'});
    $('#rm-a').style.display='none';$('#rm-b').style.display='';$('#rm-show').textContent=code;$('#rm-msg').textContent='Arkadaşın bekleniyor…';return}
   catch(e){if(!e||e.type!=='unavailable-id'){if(g===netGen)$('#rm-msg').textContent='Bağlanılamadı. İnternetini kontrol et.';return}}}};
 $('#b-join').onclick=async()=>{audio();const code=$('#rm-code').value;if(!/^\d{4}$/.test(code)){$('#rm-msg').textContent='4 haneli kodu gir.';return}
@@ -741,26 +764,52 @@ $('#b-join').onclick=async()=>{audio();const code=$('#rm-code').value;if(!/^\d{4
  if(g!==netGen){try{p.destroy()}catch(_){}return}net={peer:p};
  const r=await tryJoin(p,NETV+'r'+code);if(g!==netGen)return;
  if(typeof r==='object'){onMatched(p,r,false)}else{netStop();$('#rm-msg').textContent=r==='none'?'Bu kodla oda bulunamadı.':'Bağlanılamadı, tekrar dene.'}};
-function onMatched(p,c,host){net={peer:p,conn:c,host,open:true,opp:null,gen:netGen};netMe=host?0:1;
+function onMatched(p,c,host){net={peer:p,conn:c,host,open:true,opp:null,gen:netGen,last:Date.now(),cnt:0,cntT:Date.now()};netMe=host?0:1;
+ p.on('error',()=>{});   // broker problems no longer matter once the two players are linked directly
  if(host){try{p.disconnect()}catch(e){}}
+ // heartbeat: a link that goes silent (phone off network, app killed) ends the match instead of hanging
+ clearInterval(hbT);hbT=setInterval(()=>{if(!net||!net.open)return;netSend({t:'hb'});if(Date.now()-net.last>HB_DEAD)onNetClose()},HB_MS);
  if(screen==='online')setOn('Rakip bulundu!','Oyun başlıyor…');else $('#rm-msg').textContent='Bağlandı! Oyun başlıyor…';
- c.on('data',onNet);c.on('close',onNetClose);c.on('error',onNetClose);
+ c.on('data',onRaw);c.on('close',onNetClose);c.on('error',onNetClose);
  netSend({t:'hi',...myProf()})}
-function netSend(m){try{if(net&&net.conn&&net.open)net.conn.send(m)}catch(e){}}
-function netStart(){if(!net||!net.opp)return;const seed=Math.floor(Math.random()*100000),first=Math.random()<.5?0:1;netSend({t:'start',seed,first,stack:S.stack});netBegin(seed,first,S.stack)}
-function netBegin(seed,first,stk){fireworks(false);netRecorded=false;rp=null;
- P=[];P[netMe]=myProf();P[1-netMe]=net.opp;startGame('net','orta',seed,stk);cur=first;
+function netSend(m){if(net&&net.conn&&net.open)tx(net.conn,m)}
+// the host's rules (seed, who starts, stacking, turn time) are used by both players
+function netStart(){if(!net||!net.opp)return;const seed=Math.floor(Math.random()*100000),first=Math.random()<.5?0:1;netSend({t:'start',seed,first,stack:S.stack,ts:S.turn});netBegin(seed,first,S.stack,S.turn)}
+function netBegin(seed,first,stk,ts){fireworks(false);netRecorded=false;rp=null;
+ P=[];P[netMe]=myProf();P[1-netMe]=net.opp;startGame('net','orta',seed,stk,ts);cur=first;
  if(cur===netMe)beginTurn();else{waitTurn();toast(`${pname(cur)} başlıyor`)}}
-const clean=o=>({n:String((o&&o.n)||'Rakip').slice(0,12),av:o&&AV[o.av]?o.av:(o&&o.av==='photo'?'photo':'f'),ph:o&&typeof o.ph==='string'&&o.ph.length<60000?o.ph:''});
-function onNet(d){if(!d||!net)return;
+const clean=o=>{const ph=okPhoto(o.ph)?o.ph:'';return {n:cleanName(o.n)||'Rakip',av:o.av==='m'||o.av==='f'?o.av:(o.av==='photo'&&ph?'photo':'f'),ph}};
+// ---- incoming data is untrusted: every message is checked against the game state before it is used ----
+const fin=v=>typeof v==='number'&&Number.isFinite(v);
+function okPoses(a){if(!Array.isArray(a)||a.length!==blocks.length*7)return false;
+ for(let i=0;i<a.length;i+=7){const x=a[i],y=a[i+1],z=a[i+2];if(!fin(x)||!fin(y)||!fin(z)||Math.abs(x)>40||Math.abs(z)>40||y<-10||y>80)return false;
+  let q=0;for(let j=3;j<7;j++){const v=a[i+j];if(!fin(v)||Math.abs(v)>1.01)return false;q+=v*v}if(q<.9||q>1.1)return false}return true}
+function okLevels(lv){if(!Array.isArray(lv)||lv.length!==blocks.length)return false;const cnt={};
+ for(const e of lv){if(!Array.isArray(e)||e.length!==2||!int(e[0],-1,NL+blocks.length)||!int(e[1],-1,2))return false;
+  if(e[0]<0){if(stackMode)return false;continue}if((cnt[e[0]]=(cnt[e[0]]||0)+1)>3)return false}
+ for(let l=0;l<NL-1;l++)if(!cnt[l])return false;   // no level in the middle may vanish
+ return true}
+function onRaw(r){if(!net)return;
+ const now=Date.now();if(now-net.cntT>1000){net.cntT=now;net.cnt=0}if(++net.cnt>120)return;   // flood guard
+ const d=rx(r);if(!d)return;net.last=now;onNet(d)}
+function onNet(d){if(!d||!net)return;const theirs=mode==='net'&&cur!==netMe;
  switch(d.t){
-  case 'hi':net.opp=clean(d);if(net.host)netStart();break;
-  case 'start':if(!net.host)netBegin(d.seed|0,d.first?1:0,d.stack!==false);break;
+  case 'hb':break;
+  case 'hi':if(net.opp)break;net.opp=clean(d);if(net.host)netStart();break;
+  case 'start':if(net.host||!net.opp||!(screen==='online'||screen==='room'||screen==='result'||state==='over'))break;
+   if(!int(d.seed,0,99999)||(d.first!==0&&d.first!==1)||typeof d.stack!=='boolean'||![0,30,60].includes(d.ts))break;
+   netBegin(d.seed,d.first,d.stack,d.ts);break;
   case 'again':if(net.host&&(state==='over'||screen==='result'))netStart();break;
-  case 'p':if(mode==='net'&&cur!==netMe&&Array.isArray(d.p))rp=d.p;break;
-  case 'turn':if(mode==='net'&&cur!==netMe&&state!=='over'){applyState(d);scores=[d.sc[0]|0,d.sc[1]|0];gameTime=+d.gt||gameTime;cur=netMe;knock(700,.06,.25);beginTurn()}break;
-  case 'over':if(mode==='net'&&cur!==netMe&&state!=='over'){state='over';overT=0;reason=d.r==='time'?'time':'fall';loser=cur;if(reason==='fall'){crash();vib([80,40,160])}}break}}
-function onNetClose(){if(!net||!net.open)return;net.open=false;
+  case 'p':if(theirs&&state==='wait'&&okPoses(d.p))rp=d.p;break;
+  case 'turn':{if(!theirs||state!=='wait'||d.n!==turnNo+1)break;
+   const sc=d.sc,me=netMe,op=1-netMe;
+   if(!Array.isArray(sc)||sc.length!==2||sc[me]!==scores[me]||sc[op]!==scores[op]+1)break;   // exactly one block per turn
+   if(!okPoses(d.p)||!okLevels(d.lv)||!fin(d.gt)||d.gt<0||d.gt>86400)break;
+   turnNo=d.n;applyState(d);scores=[sc[0],sc[1]];gameTime=d.gt;cur=netMe;knock(700,.06,.25);beginTurn();break}
+  case 'over':if(theirs&&state==='wait'&&(d.r==='fall'||d.r==='time')){state='over';overT=0;reason=d.r;loser=cur;if(reason==='fall'){crash();vib([80,40,160])}}
+   else if(mode==='net'&&cur===netMe&&d.r==='time'&&turnSec&&timeLeft<3&&state!=='over'){show('game');gameOver('time')}   // opponent's clock ran out first
+   break}}
+function onNetClose(){if(!net||!net.open)return;net.open=false;clearInterval(hbT);hbT=0;
  if(mode==='net'&&(screen==='game'||screen==='pause')&&state!=='over'){state='over';reason='left';loser=1-netMe;overT=2.6;toast('Rakip oyundan ayrıldı');show('game')}
  else if(screen==='result'&&mode==='net')toast('Rakip oyundan ayrıldı');
  else if(screen==='online'){netStop();setOn('Bağlantı koptu','Tekrar dene.',true)}
@@ -814,23 +863,29 @@ $('#t-lang').onclick=()=>toast('Şimdilik yalnız Türkçe');
 $('#t-q').onclick=()=>{S.hq=!S.hq;save();renderSettings();applyQuality()};
 $('#t-stack').onclick=()=>{S.stack=!S.stack;save();renderSettings()};
 $('#t-t').onclick=()=>{S.turn=S.turn===0?60:S.turn===60?30:0;save();renderSettings();dinfo()};
-$('#t-name').oninput=e=>{S.name=e.target.value.trim().slice(0,12);save()};
+$('#t-name').oninput=e=>{S.name=cleanName(e.target.value);save()};
+$('#t-priv').onclick=()=>{window.open('https://deliiix.github.io/blok-kule/privacy.html','_blank','noopener')};
+let wipeT=0;$('#t-wipe').onclick=()=>{const b=$('#t-wipe');
+ if(Date.now()-wipeT>4000){wipeT=Date.now();b.textContent='Emin misin? Tekrar dokun';setTimeout(()=>{if(Date.now()-wipeT>=4000)b.textContent='Verilerimi Sil'},4100);return}
+ try{for(const k of Object.keys(localStorage))if(k.startsWith('bk_'))localStorage.removeItem(k)}catch(e){}
+ Object.assign(S,{sound:true,music:true,vib:true,hq:true,turn:0,name:'',av:'m',photo:'',stack:true,guest:'Misafir'+(1000+Math.floor(Math.random()*9000))});save();
+ wipeT=0;b.textContent='Verilerimi Sil';applyQuality();renderSettings();dinfo();toast('Tüm verilerin silindi')};
 function renderAvPick(){const w=$('#t-av');
  w.innerHTML=Object.keys(AV).map(k=>`<button class="av${S.av===k?' on':''}" data-av="${k}" aria-label="${AV[k].name} avatar">${AV[k].svg}</button>`).join('')+
   `<button class="av add${S.av==='photo'?' on':''}" data-av="photo" aria-label="Fotoğrafını seç">${S.photo?avHTML({av:'photo',ph:S.photo}):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'}</button>`;
  for(const b of w.querySelectorAll('button'))b.onclick=()=>{const k=b.dataset.av;if(k==='photo'&&(!S.photo||S.av==='photo')){$('#t-file').click();return}S.av=k;save();renderAvPick()}}
-$('#t-file').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
+$('#t-file').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>25e6||!/^image\//.test(f.type||'image/')){toast('Bu dosya bir resim değil ya da çok büyük');return}const img=new Image(),u=URL.createObjectURL(f);
  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d'),m=Math.min(img.width,img.height);
-  g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);URL.revokeObjectURL(u);S.photo=c.toDataURL('image/jpeg',.8);S.av='photo';save();renderAvPick()};
+  g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);URL.revokeObjectURL(u);let ph=c.toDataURL('image/jpeg',.8);if(!okPhoto(ph))ph=c.toDataURL('image/jpeg',.5);if(!okPhoto(ph)){toast('Resim kullanılamadı');return}S.photo=ph;S.av='photo';save();renderAvPick()};
  img.onerror=()=>{URL.revokeObjectURL(u);toast('Resim açılamadı')};img.src=u};
 $('#t-name').addEventListener('pointerdown',e=>e.stopPropagation());
 for(const [id,d] of [['#rotl',1],['#rotr',-1]]){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();rotDir=d;try{el.setPointerCapture(e.pointerId)}catch(_){}});for(const t of ['pointerup','pointercancel','pointerleave'])el.addEventListener(t,()=>{rotDir=0})}
 let scTab='g';
 for(const b of $$('#sc-tab button'))b.onclick=()=>{scTab=b.dataset.t;for(const x of $$('#sc-tab button'))x.classList.toggle('on',x===b);renderScores()};
 function renderScores(){const ol=$('#sc-list');
- if(scTab==='f'){const h=store.get('opp',[]).slice().sort((a,b)=>(b.w-b.l)-(a.w-a.l)||b.w-a.w);
+ if(scTab==='f'){const h=getOpp().sort((a,b)=>(b.w-b.l)-(a.w-a.l)||b.w-a.w);
   ol.innerHTML=h.length?h.slice(0,10).map((x,i)=>`<li><i>${i+1}</i><span>${esc(x.n)}<small>online</small></span>${x.w|0} – ${x.l|0}</li>`).join(''):'<li class="empty" style="background:none;display:block">Henüz online maç yok. Online oyna, rakiplerin burada görünsün.</li>';return}
- const all=store.get('scores',{});const list=[];for(const k in DIFF)for(const x of (all[k]||[]))list.push({...x,k});
+ const all=getScores();const list=[];for(const k in DIFF)for(const x of (all[k]||[]))list.push({...x,k});
  list.sort((a,b)=>b.s-a.s);const top=list.slice(0,10);
  if(!top.length){ol.innerHTML='<li class="empty" style="background:none;display:block">Henüz skor yok. İlk rekoru sen kır!</li>';return}
  const me=myName();let marked=false;

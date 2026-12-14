@@ -8,45 +8,45 @@ def env = { String k -> System.getenv(k) ?: '' }
 def hasReleaseKey = env('KULEGO_KEYSTORE_FILE') && env('KULEGO_KEYSTORE_PASSWORD') && env('KULEGO_KEY_ALIAS') && env('KULEGO_KEY_PASSWORD')
 
 android {
-    namespace 'com.kulego.app'
-    compileSdk 36
+    namespace = 'com.kulego.app'
+    compileSdk = 36
     defaultConfig {
-        applicationId 'com.kulego.app'
-        minSdk 24
-        targetSdk 36
-        versionCode vp.BASE_CODE.toInteger() + runNo
-        versionName vp.VERSION_NAME + (hasReleaseKey ? '' : "-test.${runNo}")
+        applicationId = 'com.kulego.app'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = vp.BASE_CODE.toInteger() + runNo
+        versionName = vp.VERSION_NAME + (hasReleaseKey ? '' : "-test.${runNo}")
     }
     signingConfigs {
         if (hasReleaseKey) {
             release {
-                storeFile file(env('KULEGO_KEYSTORE_FILE'))
-                storePassword env('KULEGO_KEYSTORE_PASSWORD')
-                keyAlias env('KULEGO_KEY_ALIAS')
-                keyPassword env('KULEGO_KEY_PASSWORD')
+                storeFile = file(env('KULEGO_KEYSTORE_FILE'))
+                storePassword = env('KULEGO_KEYSTORE_PASSWORD')
+                keyAlias = env('KULEGO_KEY_ALIAS')
+                keyPassword = env('KULEGO_KEY_PASSWORD')
             }
         }
         // Public, throw-away key so test APKs can be sideloaded and updated. Never used for the store.
         sideload {
-            storeFile file('../kulego-test.keystore')
-            storePassword 'kulego-test'
-            keyAlias 'kulego'
-            keyPassword 'kulego-test'
+            storeFile = file('../kulego-test.keystore')
+            storePassword = 'kulego-test'
+            keyAlias = 'kulego'
+            keyPassword = 'kulego-test'
         }
     }
     buildTypes {
         release {
-            minifyEnabled false
-            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.sideload
+            minifyEnabled = false
+            signingConfig = hasReleaseKey ? signingConfigs.release : signingConfigs.sideload
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     lint {
-        abortOnError true
-        checkReleaseBuilds true
+        abortOnError = true
+        checkReleaseBuilds = true
     }
 }
 

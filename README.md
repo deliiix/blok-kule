@@ -1,15 +1,22 @@
 # Kulego
 
-Telefonda oynanan 3D fizikli blok kulesi oyunu. Tek dosya: `index.html` (Three.js + Rapier, CDN'den yüklenir). Logo: `logo.webp`, simge: `icon.png`.
+Telefonda oynanan 3D fizikli blok kulesi oyunu. Oyun: `index.html`. Kütüphaneler (Three.js 0.160.0, Rapier 0.14.0, PeerJS 1.5.5, Baloo 2 yazı tipi) `vendor/` klasöründedir; internet olmadan da açılır. Lisanslar: `vendor/LICENSES.md`. Logo: `logo.webp`, simge: `icon.png`.
 
 Oyna: https://deliiix.github.io/blok-kule/
 
-Android (test APK): https://github.com/deliiix/blok-kule/releases/download/apk/Kulego.apk — `main`'e gönderilen her oyun değişikliğinde GitHub Actions (`.github/workflows/apk.yml`) yeniden derler. Uygulama `android/` klasöründeki WebView kabuğudur; test anahtarıyla imzalıdır, mağaza sürümü için ayrı anahtar gerekir.
+Android (test APK): https://github.com/deliiix/blok-kule/releases/download/apk/Kulego.apk — `main`'e gönderilen her oyun değişikliğinde GitHub Actions (`.github/workflows/apk.yml`) yeniden derler. Uygulama `android/` klasöründeki WebView kabuğudur. Aynı iş Google Play için `Kulego.aab` da üretir.
+
+Google Play imzası: depo ayarlarında (Settings → Secrets and variables → Actions) `KULEGO_KEYSTORE_BASE64`, `KULEGO_KEYSTORE_PASSWORD`, `KULEGO_KEY_ALIAS`, `KULEGO_KEY_PASSWORD` gizli değerleri eklenince APK/AAB bu anahtarla imzalanır. Eklenmezse depodaki herkese açık test anahtarı (`android/kulego-test.keystore`) kullanılır; bu yalnızca telefonda denemek içindir, mağazaya yüklenemez.
+
+Gizlilik politikası: https://deliiix.github.io/blok-kule/privacy.html
+
+Testler: `cd tests && npm ci && npx playwright install chromium && node e2e.cjs` (GitHub'da `.github/workflows/test.yml` her gönderimde çalıştırır).
 
 - Bloğu tut ve dışarı sürükle. Kuleyi yanlardaki ok düğmeleriyle ya da boş alanda sürükleyerek döndür.
 - Çekilen bloğu kulenin tepesinde parlayan yerlerden birine koy.
 - Kuleyi deviren kaybeder.
 - Modlar: tek oyuncu (Kolay/Orta/Zor), aynı telefonda iki kişi, online (rastgele rakip ya da 4 haneli oda koduyla arkadaş).
-- Online oyun eşler arası (WebRTC, PeerJS) çalışır; kendi sunucusu yoktur, eşleştirme için PeerJS'in ücretsiz genel sunucusu kullanılır. Sırası gelen oyuncunun telefonu fiziği hesaplar, diğer telefon izler.
+- Online oyun eşler arası (WebRTC, PeerJS) çalışır; kendi sunucusu yoktur, eşleştirme için PeerJS'in ücretsiz genel sunucusu kullanılır. Sırası gelen oyuncunun telefonu fiziği hesaplar, diğer telefon izler. Gelen her mesaj denetlenir (bozuk veri, sırası olmayan hamle, tekrar gönderilen tur yok sayılır); 20 sn ses gelmeyen rakip ayrılmış sayılır.
 - Ayarlar → Çekilen Blok: "Üste Ekle" ya da "Kutuya At" (blok masadaki kutuya atılır, kule uzamaz).
+- Ayarlar → Gizlilik → Verilerimi Sil: cihazdaki tüm kayıtları siler.
 - Ad girilmezse oyuncu "MisafirNNNN" olarak görünür. Avatar: hazır erkek/kadın avatar ya da kendi fotoğrafın.
