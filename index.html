@@ -258,6 +258,7 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
     <div class="row"><i data-ic="phone"></i><span>Titreşim</span><button class="sw" id="t-vib" aria-label="Titreşim"></button></div>
     <div class="row"><i data-ic="globe"></i><span>Dil</span><button class="val" id="t-lang">Türkçe <i data-ic="chev"></i></button></div>
     <div class="row"><i data-ic="screen"></i><span>Grafik Kalitesi</span><button class="val" id="t-q">Yüksek <i data-ic="chev"></i></button></div>
+    <div class="row"><i data-ic="bars"></i><span>Çekilen Blok</span><button class="val" id="t-stack">Üste Ekle <i data-ic="chev"></i></button></div>
     <div class="row"><i data-ic="clock"></i><span>Sıra Süresi</span><button class="val" id="t-t">Yok <i data-ic="chev"></i></button></div>
     <div class="row"><i data-ic="help"></i><span>Nasıl Oynanır?</span><button class="val" data-go="help" aria-label="Nasıl oynanır">Aç <i data-ic="chev"></i></button></div>
     <div class="row"><i data-ic="user"></i><span>Oyuncu Adı</span><input id="t-name" maxlength="12" aria-label="Oyuncu adı"></div>
@@ -345,7 +346,7 @@ let icN=0;for(const el of $$('[data-ic]')){const k=++icN;el.outerHTML=`<svg clas
 
 // ---------- storage / settings ----------
 const store={get(k,d){try{const v=localStorage.getItem('bk_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bk_'+k,JSON.stringify(v))}catch(e){}}};
-const S=Object.assign({sound:true,music:true,vib:true,hq:true,turn:0,name:'',av:'m',photo:''},store.get('set',{}));
+const S=Object.assign({sound:true,music:true,vib:true,hq:true,turn:0,name:'',av:'m',photo:'',stack:true},store.get('set',{}));
 if(S.name==='Sen')S.name='';if(!S.guest)S.guest='Misafir'+(1000+Math.floor(Math.random()*9000));store.set('set',S);
 const myName=()=>S.name||S.guest;
 const save=()=>store.set('set',S);
@@ -367,7 +368,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const SPL={r:2.35,y:1.02};let screen='load', setBack='splash', rotDir=0;
 function show(id){for(const s of $$('.scr'))s.classList.toggle('on',s.id==='s-'+id);screen=id;
  $('#hud').classList.toggle('on',id==='game');for(const r of $$('.rot'))r.classList.toggle('on',id==='game');rotDir=0;
- const tv=['splash','game','pause','hand'].includes(id)||(id==='settings'&&setBack==='splash');for(const b of blocks)b.mesh.visible=tv;
+ const tv=['splash','game','pause','hand'].includes(id)||(id==='settings'&&setBack==='splash');for(const b of blocks)b.mesh.visible=tv;boxGrp.visible=tv&&id!=='splash'&&!stackMode;
  if(id==='splash'){R=baseR*SPL.r;camT.y=NL*H*SPL.y}
  if(id==='menu'){$('#m-name').textContent=myName();setAv($('#m-av'),myProf())}
  if(id==='online')startSearch();
@@ -482,6 +483,19 @@ function addBlock(p,q,h,lv,fr,mat){
  mesh.position.copy(p);mesh.quaternion.copy(q);scene.add(mesh);
  const b={mesh,body,col,fr,slip:fr,h,level:lv,baseY:p.y};mesh.userData.b=b;blocks.push(b);levels[lv].push(b);return b}
 
+// ---------- side box for pulled blocks ("Kutuya At") ----------
+let stackMode=true;
+const BOX=V(4.1,0,-1.7),BOXQ=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),-.98);
+const boxGrp=new THREE.Group();
+{const m=new THREE.MeshStandardMaterial({map:woodTex(77,'#a8683a',512,128),roughness:.6});
+ const iw=L+.5,id=3*W+.7,ht=1.5,th=.16;
+ const part=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;boxGrp.add(o)};
+ part(iw+2*th,th,id+2*th,0,th/2,0);part(iw+2*th,ht,th,0,ht/2,id/2+th/2);part(iw+2*th,ht,th,0,ht/2,-id/2-th/2);part(th,ht,id,iw/2+th/2,ht/2,0);part(th,ht,id,-iw/2-th/2,ht/2,0);
+ boxGrp.position.copy(BOX);boxGrp.quaternion.copy(BOXQ);boxGrp.visible=false;scene.add(boxGrp)}
+function boxOut(b){b.out=true;b.level=-1;b.body.setBodyType(RAPIER.RigidBodyType.Fixed,true);try{b.col.setEnabled(false)}catch(e){try{b.col.setSensor(true)}catch(_){}}}
+function boxSpot(n){const lay=Math.floor(n/3),k=n%3,j=((n*7)%5-2)*.04;
+ const local=V(j,.16+H/2+lay*(H+.02),(k-1)*(W+.1));return {p:local.applyQuaternion(BOXQ).add(BOX),q:BOXQ.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0,1,0),j*1.5))}}
+
 function topLevel(){return levels.length-1}
 function lockedFrom(){const t=topLevel();return levels[t].length<3?t-1:t}
 const tv=new THREE.Vector3(),tq=new THREE.Quaternion();
@@ -489,9 +503,9 @@ function pos(b){const t=b.body.translation();return tv.set(t.x,t.y,t.z)}
 
 let P=[{n:'',av:'m'},{n:'Rakip',av:'f'}];
 const pname=i=>P[i].n;
-function startGame(m,dk,sd){hideGhosts();mode=m;diff=dk;build(dk,sd);
+function startGame(m,dk,sd,stk){hideGhosts();mode=m;diff=dk;build(dk,sd);stackMode=stk!=null?stk:S.stack;boxGrp.visible=!stackMode;
  if(m!=='net')P=[myProf(),{n:'Rakip',av:S.av==='f'?'m':'f'}];cur=0;scores=[0,0];drag=carry=null;loser=-1;gameTime=0;
- camT.y=NL*H*.47;theta=.6;R=baseR*1.22;
+ camT.y=NL*H*.47;theta=.6;R=baseR*(stackMode?1.22:1.34);
  if(mode==='two'){showHand(true)}else if(mode!=='net'){beginTurn()}}
 function beginTurn(){timeLeft=S.turn||0;state='play';show('game');updHud();if(mode==='net')toast('Sıra sende!')}
 function waitTurn(){state='wait';drag=null;setSel(null);show('game');updHud()}
@@ -543,6 +557,10 @@ function slotEnd(c,slot){const off=(slot-1)*(W+GAP),odd=c.level%2===1;return odd
 function startCarry(b,out){
  setSel(null);drag=null;
  const from=levels[b.level];from.splice(from.indexOf(b),1);
+ if(!stackMode){const n=blocks.filter(x=>x.out).length,sp=boxSpot(n),p0=pos(b).clone(),r=b.body.rotation(),pO=p0.clone().addScaledVector(out,1.3);
+  let top=0;for(const x of blocks)if(!x.out&&x!==b)top=Math.max(top,pos(x).y+x.h/2);const lift=Math.max(p0.y,top)+1.4;
+  carry={b,t:0,dur:1.4,pts:[p0,pO,V(pO.x,lift,pO.z),V(sp.p.x,lift,sp.p.z)],ks:[0,.2,.5,1],q0:new THREE.Quaternion(r.x,r.y,r.z,r.w),q1:sp.q,box:sp,level:-1,free:[],phase:'up'};
+  b.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);state='carry';updHud();return}
  let t=topLevel();if(levels[t].length>=3){levels.push([]);t++}
  const odd=t%2===1,taken=new Set(levels[t].map(x=>x.slot));
  const free=[0,1,2].filter(s=>!taken.has(s));
@@ -570,6 +588,8 @@ function stepCarry(){const c=carry;if(state==='place')return;c.t+=STEP;const u=M
  const q=c.q0.clone().slerp(c.q1,c.phase==='up'?ease(Math.min(1,Math.max(0,(u-.4)/.5))):1);
  c.b.body.setNextKinematicTranslation({x:p.x,y:p.y,z:p.z});c.b.body.setNextKinematicRotation({x:q.x,y:q.y,z:q.z,w:q.w});
  if(u<1)return;
+ if(c.phase==='up'&&c.box){Object.assign(c,{t:0,dur:.55,pts:[p.clone(),c.box.p.clone()],ks:[0,1],q0:c.q1.clone(),phase:'down'});return}
+ if(c.phase==='down'&&c.box){const b=c.b;boxOut(b);b.baseY=p.y;carry=null;state='settle';settleT=0;settleMax=0;knock(380,.1,.4);vib(20);updHud();return}
  if(c.phase==='up'){if(c.free.length===1){state='place';placeAt(c.free[0])}else{state='place';showGhosts();updHud()}return}
  const b=c.b;b.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);b.body.setLinvel({x:0,y:0,z:0},true);b.body.setAngvel({x:0,y:0,z:0},true);
  b.level=c.level;b.slot=c.slot;b.baseY=p.y;levels[c.level].push(b);carry=null;state='settle';settleT=0;settleMax=0;knock(480,.07,.35);vib(20);updHud()}
@@ -593,7 +613,7 @@ function physStep(){
  if(carry)stepCarry();
  world.step()}
 
-function checkFall(){for(const b of blocks){if(carry&&carry.b===b)continue;const p=pos(b);
+function checkFall(){for(const b of blocks){if((carry&&carry.b===b)||b.out)continue;const p=pos(b);
  if(b.level>0&&p.y<H*.9)return true;const r=b.body.rotation();if(1-2*(r.x*r.x+r.z*r.z)<.7)return true;if(Math.hypot(p.x,p.z)>6)return true}return false}
 function maxMotion(){let m=0;for(const b of blocks){const v=b.body.linvel(),w=b.body.angvel();m=Math.max(m,Math.hypot(v.x,v.y,v.z),Math.hypot(w.x,w.y,w.z)*.5)}return m}
 
@@ -605,7 +625,7 @@ function updArrows(){const on=!!(sel&&screen==='game'&&state==='play');for(const
  arrows.forEach((a,i)=>{const d=ax.clone().multiplyScalar(i?-1:1);a.position.set(t.x,t.y,t.z).addScaledVector(d,L/2+.15);a.setDirection(d)})}
 function setSel(b){if(sel){sel.mesh.material.emissive.setHex(0);try{sel.body.lockRotations(false,true);sel.col.setFriction(sel.fr)}catch(e){}}sel=b;if(b)b.mesh.material.emissive.setHex(0x6a3a00)}
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
-function pick(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);const h=ray.intersectObjects(blocks.map(b=>b.mesh),false);return h.length?h[0].object.userData.b:null}
+function pick(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);const h=ray.intersectObjects(blocks.filter(b=>!b.out).map(b=>b.mesh),false);return h.length?h[0].object.userData.b:null}
 function scr(v){const p=v.clone().project(cam);return new THREE.Vector2((p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight)}
 const ptrs=new Map();let camDrag=null,pinch=null;
 canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -720,15 +740,15 @@ function onMatched(p,c,host){net={peer:p,conn:c,host,open:true,opp:null,gen:netG
  c.on('data',onNet);c.on('close',onNetClose);c.on('error',onNetClose);
  netSend({t:'hi',...myProf()})}
 function netSend(m){try{if(net&&net.conn&&net.open)net.conn.send(m)}catch(e){}}
-function netStart(){if(!net||!net.opp)return;const seed=Math.floor(Math.random()*100000),first=Math.random()<.5?0:1;netSend({t:'start',seed,first});netBegin(seed,first)}
-function netBegin(seed,first){fireworks(false);netRecorded=false;rp=null;
- P=[];P[netMe]=myProf();P[1-netMe]=net.opp;startGame('net','orta',seed);cur=first;
+function netStart(){if(!net||!net.opp)return;const seed=Math.floor(Math.random()*100000),first=Math.random()<.5?0:1;netSend({t:'start',seed,first,stack:S.stack});netBegin(seed,first,S.stack)}
+function netBegin(seed,first,stk){fireworks(false);netRecorded=false;rp=null;
+ P=[];P[netMe]=myProf();P[1-netMe]=net.opp;startGame('net','orta',seed,stk);cur=first;
  if(cur===netMe)beginTurn();else{waitTurn();toast(`${pname(cur)} başlıyor`)}}
 const clean=o=>({n:String((o&&o.n)||'Rakip').slice(0,12),av:o&&AV[o.av]?o.av:(o&&o.av==='photo'?'photo':'f'),ph:o&&typeof o.ph==='string'&&o.ph.length<60000?o.ph:''});
 function onNet(d){if(!d||!net)return;
  switch(d.t){
   case 'hi':net.opp=clean(d);if(net.host)netStart();break;
-  case 'start':if(!net.host)netBegin(d.seed|0,d.first?1:0);break;
+  case 'start':if(!net.host)netBegin(d.seed|0,d.first?1:0,d.stack!==false);break;
   case 'again':if(net.host&&(state==='over'||screen==='result'))netStart();break;
   case 'p':if(mode==='net'&&cur!==netMe&&Array.isArray(d.p))rp=d.p;break;
   case 'turn':if(mode==='net'&&cur!==netMe&&state!=='over'){applyState(d);scores=[d.sc[0]|0,d.sc[1]|0];gameTime=+d.gt||gameTime;cur=netMe;knock(700,.06,.25);beginTurn()}break;
@@ -754,6 +774,7 @@ function applyState(d){const a=d.p,lv=d.lv;if(!Array.isArray(a)||a.length!==bloc
   b.body.setLinvel({x:0,y:0,z:0},true);b.body.setAngvel({x:0,y:0,z:0},true);
   b.mesh.position.set(a[k],a[k+1],a[k+2]);b.mesh.quaternion.copy(q);
   const L_=lv[i][0]|0,sl=lv[i][1];b.level=L_;b.slot=sl<0?undefined:sl;b.baseY=a[k+1];
+  if(L_<0){boxOut(b);return}
   while(levels.length<=L_)levels.push([]);levels[L_].push(b)});
  for(const b of blocks)try{b.body.sleep()}catch(e){}
  rp=null}
@@ -776,12 +797,13 @@ $('#b-again').onclick=()=>{audio();if(mode==='net'){if(!net||!net.conn||!net.ope
 $('#b-setback').onclick=$('#b-setok').onclick=()=>{if(setBack==='splash')show('splash');else toMenu()};
 const chev=' <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
 function renderSettings(){$('#t-sound').classList.toggle('on',S.sound);$('#t-music').classList.toggle('on',S.music);$('#t-vib').classList.toggle('on',S.vib);
- $('#t-q').innerHTML=(S.hq?'Yüksek':'Düşük')+chev;$('#t-t').innerHTML=(S.turn?S.turn+' sn':'Yok')+chev;$('#t-name').value=S.name||'';$('#t-name').placeholder=S.guest;renderAvPick()}
+ $('#t-q').innerHTML=(S.hq?'Yüksek':'Düşük')+chev;$('#t-t').innerHTML=(S.turn?S.turn+' sn':'Yok')+chev;$('#t-stack').innerHTML=(S.stack?'Üste Ekle':'Kutuya At')+chev;$('#t-name').value=S.name||'';$('#t-name').placeholder=S.guest;renderAvPick()}
 $('#t-sound').onclick=()=>{S.sound=!S.sound;save();renderSettings();knock()};
 $('#t-music').onclick=()=>{S.music=!S.music;save();renderSettings();ctx();music(S.music)};
 $('#t-vib').onclick=()=>{S.vib=!S.vib;save();renderSettings();vib(40)};
 $('#t-lang').onclick=()=>toast('Şimdilik yalnız Türkçe');
 $('#t-q').onclick=()=>{S.hq=!S.hq;save();renderSettings();applyQuality()};
+$('#t-stack').onclick=()=>{S.stack=!S.stack;save();renderSettings()};
 $('#t-t').onclick=()=>{S.turn=S.turn===0?60:S.turn===60?30:0;save();renderSettings();dinfo()};
 $('#t-name').oninput=e=>{S.name=e.target.value.trim().slice(0,12);save()};
 function renderAvPick(){const w=$('#t-av');
