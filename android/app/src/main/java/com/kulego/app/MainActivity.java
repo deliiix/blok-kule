@@ -6,8 +6,11 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -15,34 +18,59 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.webkit.WebViewAssetLoader;
 
+/**
+ * Kulego runs as a web page inside a WebView. The game files are packaged in assets/www and served from
+ * https://appassets.androidplatform.net/assets/www/ so ES modules and WebAssembly load without file:// access.
+ */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
+    private static final String START = "https://" + HOST + "/assets/www/index.html";
     private static final int PICK = 7;
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
+    private WebViewAssetLoader loader;
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (Build.VERSION.SDK_INT >= 28) {
+            getWindow().getAttributes().layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        loader = new WebViewAssetLoader.Builder()
+                .setDomain(HOST)
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+        createWebView();
+        hideBars();
+        // Android 13+: system back gesture / button goes to the game first (see handleBack).
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
+        if (saved == null || web.restoreState(saved) == null) web.loadUrl(START);
+    }
+
+    private void createWebView() {
         web = new WebView(this);
         web.setBackgroundColor(0xFF1B100A);
         setContentView(web);
-        hideBars();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // Nothing outside the packaged game needs local access.
         s.setAllowFileAccess(false);
-
-        final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
-                .setDomain(HOST)
-                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
-                .build();
+        s.setAllowContentAccess(false);
+        s.setGeolocationEnabled(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setSupportMultipleWindows(false);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -54,7 +82,21 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (HOST.equals(u.getHost())) return false;
-                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                // Any other link opens in the browser, never inside the game.
+                if ("https".equals(u.getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                }
+                return true;
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                // The page's renderer crashed or was killed for memory: rebuild the WebView instead of crashing the app.
+                ViewGroup parent = (ViewGroup) v.getParent();
+                if (parent != null) parent.removeView(v);
+                v.destroy();
+                createWebView();
+                web.loadUrl(START);
                 return true;
             }
         });
@@ -73,9 +115,20 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+    }
 
-        if (saved != null) web.restoreState(saved);
-        else web.loadUrl("https://" + HOST + "/assets/www/index.html");
+    /** Asks the game what back means on the current screen; the page answers "exit" on the splash/menu. */
+    private void handleBack() {
+        web.evaluateJavascript("window.kulegoBack ? window.kulegoBack() : 'exit'", r -> {
+            if (r != null && r.contains("exit")) finish();
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        // Only reached below Android 13; newer versions use the callback registered in onCreate.
+        handleBack();
     }
 
     @Override
@@ -88,6 +141,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
     }
 
+    @SuppressWarnings("deprecation")
     private void hideBars() {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -117,11 +171,22 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onPause() { super.onPause(); web.onPause(); }
+    protected void onPause() {
+        // Tell the game first (it pauses a running turn), then freeze the page.
+        web.evaluateJavascript("window.kulegoPause && window.kulegoPause()", null);
+        web.onPause();
+        super.onPause();
+    }
 
     @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+    }
 
     @Override
-    protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    protected void onDestroy() {
+        web.destroy();
+        super.onDestroy();
+    }
 }

@@ -835,6 +835,18 @@ function renderScores(){const ol=$('#sc-list');
  if(!top.length){ol.innerHTML='<li class="empty" style="background:none;display:block">Henüz skor yok. İlk rekoru sen kır!</li>';return}
  const me=myName();let marked=false;
  ol.innerHTML=top.map((x,i)=>{const isMe=!marked&&(x.n||'Sen')===me;if(isMe)marked=true;return `<li class="${isMe?'me':''}"><i>${i+1}</i><span>${esc(x.n||'Sen')}<small>${esc(DIFF[x.k].name)}</small></span>${Number(x.s)|0}</li>`}).join('')}
+// ---------- Android shell hooks (back button, app sent to background) ----------
+function pauseGame(){if(screen==='game'&&(state==='play'||state==='settle'||state==='carry'||state==='place')){pauseFrom=state;state='pause';drag=null;setSel(null);$('#b-restart').style.display=mode==='net'?'none':'';show('pause')}}
+window.kulegoPause=()=>{pauseGame();if(mus&&ac)try{ac.suspend()}catch(e){}};
+window.kulegoBack=()=>{
+ switch(screen){
+  case 'load':case 'splash':return 'exit';
+  case 'menu':return 'exit';
+  case 'game':if(state==='wait'||state==='over')return 'ok';pauseGame();return 'ok';
+  case 'pause':$('#b-resume').click();return 'ok';
+  case 'settings':$('#b-setback').click();return 'ok';
+  case 'room':show('multi');netStop();return 'ok';
+  default:toMenu();return 'ok'}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mus&&ac)ac.suspend();if(screen==='game'&&(state==='play'||state==='settle'||state==='carry'||state==='place')){pauseFrom=state;state='pause';drag=null;setSel(null);show('pause')}}else if(ac&&S.music)ac.resume()});
 
 // ---------- boot ----------

@@ -1,20 +1,33 @@
 plugins { id 'com.android.application' }
 
-def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+def vp = new Properties()
+file('../version.properties').withInputStream { vp.load(it) }
+def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger()
+def env = { String k -> System.getenv(k) ?: '' }
+// Release (upload) key comes only from CI secrets, never from the repository.
+def hasReleaseKey = env('KULEGO_KEYSTORE_FILE') && env('KULEGO_KEYSTORE_PASSWORD') && env('KULEGO_KEY_ALIAS') && env('KULEGO_KEY_PASSWORD')
 
 android {
     namespace 'com.kulego.app'
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
         applicationId 'com.kulego.app'
         minSdk 24
-        targetSdk 34
-        versionCode runNo
-        versionName "0.1.${runNo}"
+        targetSdk 36
+        versionCode vp.BASE_CODE.toInteger() + runNo
+        versionName vp.VERSION_NAME + (hasReleaseKey ? '' : "-test.${runNo}")
     }
     signingConfigs {
-        // Test key for sideloading only; the Play Store build will use a separate, private key.
-        test {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(env('KULEGO_KEYSTORE_FILE'))
+                storePassword env('KULEGO_KEYSTORE_PASSWORD')
+                keyAlias env('KULEGO_KEY_ALIAS')
+                keyPassword env('KULEGO_KEY_PASSWORD')
+            }
+        }
+        // Public, throw-away key so test APKs can be sideloaded and updated. Never used for the store.
+        sideload {
             storeFile file('../kulego-test.keystore')
             storePassword 'kulego-test'
             keyAlias 'kulego'
@@ -24,15 +37,19 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.test
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.sideload
         }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
 }
 
 dependencies {
-    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
 }

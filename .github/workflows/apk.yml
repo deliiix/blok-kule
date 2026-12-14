@@ -1,17 +1,23 @@
-name: APK
+name: Android
+
+# Builds the Android app (APK for sideloading, AAB for Google Play).
+# Store signing: add these repository secrets (Settings > Secrets and variables > Actions):
+#   KULEGO_KEYSTORE_BASE64  base64 of the upload keystore (.jks)
+#   KULEGO_KEYSTORE_PASSWORD, KULEGO_KEY_ALIAS, KULEGO_KEY_PASSWORD
+# Without them the build is signed with the public test key and is only for testing on phones.
 
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'logo.webp', 'icon.png', 'android/**', '.github/workflows/apk.yml']
+    paths: ['index.html', 'logo.webp', 'icon.png', 'privacy.html', 'vendor/**', 'android/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: apk
-  cancel-in-progress: true
+  group: android
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -22,26 +28,53 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Android SDK (preinstalled on the runner)
-        run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties && ls $ANDROID_HOME/platforms
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.14.3'
+      - name: Android SDK (preinstalled on the runner)
+        run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties
       - name: Copy the game into the app
         run: |
           mkdir -p android/app/src/main/assets/www
-          cp index.html logo.webp icon.png android/app/src/main/assets/www/
-      - name: Build APK
-        run: gradle -p android assembleRelease --no-daemon
+          for f in index.html logo.webp icon.png privacy.html vendor; do [ -e "$f" ] && cp -r "$f" android/app/src/main/assets/www/; done
+          ls -R android/app/src/main/assets/www | head -30
+      - name: Upload key from secrets
+        env:
+          KS: ${{ secrets.KULEGO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "KULEGO_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "SIGNED=store" >> "$GITHUB_ENV"
+          else
+            echo "SIGNED=test" >> "$GITHUB_ENV"
+            echo "::warning::Store secrets are missing: APK and AAB are signed with the public TEST key and cannot be uploaded to Google Play."
+          fi
+      - name: Build APK and AAB
+        env:
+          KULEGO_KEYSTORE_PASSWORD: ${{ secrets.KULEGO_KEYSTORE_PASSWORD }}
+          KULEGO_KEY_ALIAS: ${{ secrets.KULEGO_KEY_ALIAS }}
+          KULEGO_KEY_PASSWORD: ${{ secrets.KULEGO_KEY_PASSWORD }}
+        run: gradle -p android assembleRelease bundleRelease --no-daemon
+      - name: Collect outputs
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/release/app-release.apk out/Kulego.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab out/Kulego.aab
+          ls -la out
+          rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kulego-${{ github.run_number }}-${{ env.SIGNED }}
+          path: out/
+      # The download link stays the same. Files are replaced only after a successful build,
+      # and the release is never deleted, so a failed run leaves the last working APK in place.
       - name: Publish to the "apk" release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk Kulego.apk
-          gh release delete apk --yes --cleanup-tag || true
-          gh release create apk Kulego.apk --title "Kulego APK (test)" --latest \
-            --notes "Telefona kurmak için Kulego.apk dosyasını indir. Test sürümüdür. Derleme: ${GITHUB_SHA::7}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Kulego-apk
-          path: Kulego.apk
+          if ! gh release view apk >/dev/null 2>&1; then
+            gh release create apk --title "Kulego APK (test)" --notes "Telefona kurmak için Kulego.apk dosyasını indir." --latest
+          fi
+          gh release upload apk out/Kulego.apk out/Kulego.aab --clobber
+          gh release edit apk --notes "Telefona kurmak için Kulego.apk dosyasını indir. İmza: ${SIGNED}. Derleme ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})."
