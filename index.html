@@ -21,7 +21,8 @@ html,body{height:100%;margin:0;background:#1b100a;color:var(--ink);font:16px/1.4
 .tag{font-weight:800;font-size:20px;color:#fff1dc;text-align:center;margin:2px 0 0;text-shadow:0 2px 6px #000;transform:rotate(-3deg)}
 .panel{width:100%;max-width:400px;background:linear-gradient(var(--navy),var(--navy2));border:2px solid #34446a;border-radius:24px;padding:16px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
 .head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.head h2{margin:0;font-size:24px;flex:1}
+.head h2{margin:0;font-size:24px;flex:1;text-align:center;padding-right:54px}
+.nv{background:linear-gradient(#2e3d6b,#1c2646);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px #3d4f80,0 5px 12px rgba(0,0,0,.3)}
 .bar{display:flex;justify-content:space-between;width:100%;max-width:400px;gap:8px}
 .ib{width:46px;height:46px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
 .ib.gd{color:var(--gold)}
@@ -113,7 +114,9 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
 .burst{position:absolute;width:0;height:0}
 .burst i{position:absolute;width:16px;height:3px;border-radius:3px;left:0;top:-1px;opacity:0;box-shadow:0 0 6px currentColor;animation:fw 1.8s ease-out infinite}
 @keyframes fw{0%{transform:rotate(var(--a)) translateX(0);opacity:1}70%{opacity:1}100%{transform:rotate(var(--a)) translateX(var(--r,70px));opacity:0}}
-.globe{width:130px;height:130px;margin:6px auto;display:block;color:#5fb6ff;filter:drop-shadow(0 0 18px rgba(80,170,255,.6))}
+.globe{width:130px;height:130px;margin:6px auto;display:block;color:#7cc8ff;filter:drop-shadow(0 0 22px rgba(80,170,255,.8))}
+#s-online .panel{background:radial-gradient(ellipse at 50% 25%,#1f5aa8,#0f2752 60%,#0b1a38);border-color:#2f62a8;padding:26px 16px 22px}
+#s-hand .panel{background:linear-gradient(#9a5428,#6a3415 55%,#4e250e);border-color:#c27a42}
 .globe .spin{transform-origin:50% 50%;animation:spin 6s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -181,18 +184,17 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
     <p style="margin:0;font-size:19px"><span class="pn" id="hn0">Oyuncu 1</span> <span class="mut">vs</span> <span class="pn" id="hn1">Oyuncu 2</span></p>
     <p class="mut" id="hsc" style="margin:2px 0"></p>
     <p style="margin:4px 0" id="hmsg"></p>
-    <button class="btn or" id="b-cont" style="max-width:240px;margin:8px auto 0">Devam Et</button>
+    <button class="btn or" id="b-cont" style="max-width:200px;margin:10px auto 0">Devam Et</button>
   </div>
 </section>
 
 <!-- 11. Online -->
 <section class="scr" id="s-online">
   <div class="panel c">
-    <h2 style="font-size:22px;margin:0">Online Oyun</h2>
     <svg class="globe" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3"><circle cx="50" cy="50" r="34"/><g class="spin"><ellipse cx="50" cy="50" rx="14" ry="34"/><path d="M16 50h68M22 32h56M22 68h56"/></g></svg>
-    <h3 style="font-size:26px;margin:0">Rakip arama yakında</h3>
-    <p class="mut" style="margin:4px 0 10px">Online eşleştirme sunucusu bir sonraki aşamada açılacak. Şimdilik aynı telefonda iki kişi oynayabilirsin.</p>
-    <button class="btn gy" data-go="menu" style="max-width:220px;margin:0 auto">İptal</button>
+    <h3 style="font-size:26px;margin:0">Online Oyun Yakında</h3>
+    <p class="mut" style="margin:2px 0 14px">Şimdilik aynı telefonda oynayabilirsin.</p>
+    <button class="btn nv" data-go="menu" style="max-width:200px;margin:0 auto">İptal</button>
   </div>
 </section>
 
@@ -230,17 +232,17 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
     <div class="row"><i data-ic="clock"></i><span>Sıra Süresi</span><button class="val" id="t-t">Yok <i data-ic="chev"></i></button></div>
     <div class="row"><i data-ic="help"></i><span>Nasıl Oynanır?</span><button class="val" data-go="help" aria-label="Nasıl oynanır">Aç <i data-ic="chev"></i></button></div>
     <div class="row" style="border:0"><i data-ic="user"></i><span>Oyuncu Adı</span><input id="t-name" maxlength="12" aria-label="Oyuncu adı"></div>
-    <button class="btn gy" id="b-setok" style="max-width:240px;margin:12px auto 0"><i data-ic="home"></i>Ana Menü</button>
+    <button class="btn nv" id="b-setok" style="max-width:240px;margin:12px auto 0"><i data-ic="home"></i>Ana Menü</button>
   </div>
 </section>
 
 <!-- 9. Skorlar -->
 <section class="scr" id="s-scores">
   <div class="panel">
-    <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2>En Yüksek Skorlar</h2></div>
+    <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2 style="font-size:22px;white-space:nowrap;padding-right:8px">En Yüksek Skorlar</h2></div>
     <div class="seg" id="sc-tab"><button data-t="g" class="on">Genel</button><button data-t="f">Arkadaşlar</button></div>
     <ol class="sc" id="sc-list"></ol>
-    <button class="btn gy" data-go="menu" style="max-width:240px;margin:6px auto 0"><i data-ic="home"></i>Ana Menü</button>
+    <button class="btn nv" data-go="menu" style="max-width:240px;margin:6px auto 0"><i data-ic="home"></i>Ana Menü</button>
   </div>
 </section>
 
@@ -248,27 +250,13 @@ ol.sc li i{font-style:normal;width:22px;font-size:21px}ol.sc li span{flex:1}ol.s
 <section class="scr" id="s-help">
   <div class="panel">
     <div class="head"><button class="ib" data-go="menu" aria-label="Geri"><i data-ic="back"></i></button><h2>Nasıl Oynanır?</h2></div>
-    <svg class="illu" viewBox="0 0 260 170" aria-hidden="true">
-      <defs><linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c58c"/><stop offset="1" stop-color="#cf9558"/></linearGradient><linearGradient id="we" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3ad6c"/><stop offset="1" stop-color="#b97a3d"/></linearGradient></defs>
-      <g stroke="#7a4a20" stroke-width="1.5">
-        <rect x="40" y="130" width="120" height="24" rx="2" fill="url(#wd)"/>
-        <rect x="40" y="106" width="38" height="24" rx="2" fill="url(#we)"/><rect x="81" y="106" width="38" height="24" rx="2" fill="url(#we)"/><rect x="122" y="106" width="38" height="24" rx="2" fill="url(#we)"/>
-        <rect x="40" y="82" width="120" height="24" rx="2" fill="url(#wd)"/>
-        <rect x="40" y="58" width="38" height="24" rx="2" fill="url(#we)"/><rect x="122" y="58" width="38" height="24" rx="2" fill="url(#we)"/>
-        <rect x="40" y="34" width="120" height="24" rx="2" fill="url(#wd)"/>
-        <rect x="40" y="10" width="38" height="24" rx="2" fill="url(#we)"/><rect x="81" y="10" width="38" height="24" rx="2" fill="url(#we)"/><rect x="122" y="10" width="38" height="24" rx="2" fill="url(#we)"/>
-        <path d="M119 58h56v24h-56z" fill="url(#wd)"/><path d="M175 58l8-6v24l-8 6z" fill="#b97a3d"/>
-      </g>
-      <path d="M186 64c6-3 14-3 20 0l22 8c6 2 9 8 6 13l-8 14c-3 5-9 7-14 5l-26-10c-4-2-6-6-5-10" fill="#f3c7a0" stroke="#a7684a" stroke-width="2"/>
-      <path d="M181 66c6 0 12 1 16 4M180 76c6 0 12 1 16 3" stroke="#a7684a" stroke-width="2" fill="none" stroke-linecap="round"/>
-    </svg>
+    <svg class="illu" viewBox="25 0 220 180" aria-hidden="true"><defs><linearGradient id="it" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d6a4"/><stop offset="1" stop-color="#e8b779"/></linearGradient><linearGradient id="il" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d8a064"/><stop offset="1" stop-color="#e2ae72"/></linearGradient><linearGradient id="ir" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9793c"/><stop offset="1" stop-color="#a46a33"/></linearGradient></defs><g stroke="#7a4a20" stroke-width="1" stroke-linejoin="round"><path d="M100.0 100.6 L149.4 129.1 L132.9 138.6 L83.5 110.1Z" fill="url(#it)"/><path d="M83.5 121.5 L132.9 150.0 L132.9 138.6 L83.5 110.1Z" fill="url(#il)"/><path d="M149.4 140.5 L132.9 150.0 L132.9 138.6 L149.4 129.1Z" fill="url(#ir)"/><path d="M83.5 110.1 L132.9 138.6 L116.5 148.1 L67.1 119.6Z" fill="url(#it)"/><path d="M67.1 131.0 L116.5 159.5 L116.5 148.1 L67.1 119.6Z" fill="url(#il)"/><path d="M132.9 150.0 L116.5 159.5 L116.5 148.1 L132.9 138.6Z" fill="url(#ir)"/><path d="M67.1 119.6 L116.5 148.1 L100.0 157.6 L50.6 129.1Z" fill="url(#it)"/><path d="M50.6 140.5 L100.0 169.0 L100.0 157.6 L50.6 129.1Z" fill="url(#il)"/><path d="M116.5 159.5 L100.0 169.0 L100.0 157.6 L116.5 148.1Z" fill="url(#ir)"/><path d="M100.0 89.2 L116.5 98.7 L67.1 127.2 L50.6 117.7Z" fill="url(#it)"/><path d="M50.6 129.1 L67.1 138.6 L67.1 127.2 L50.6 117.7Z" fill="url(#il)"/><path d="M116.5 110.1 L67.1 138.6 L67.1 127.2 L116.5 98.7Z" fill="url(#ir)"/><path d="M116.5 98.7 L132.9 108.2 L83.5 136.7 L67.1 127.2Z" fill="url(#it)"/><path d="M67.1 138.6 L83.5 148.1 L83.5 136.7 L67.1 127.2Z" fill="url(#il)"/><path d="M132.9 119.6 L83.5 148.1 L83.5 136.7 L132.9 108.2Z" fill="url(#ir)"/><path d="M132.9 108.2 L149.4 117.7 L100.0 146.2 L83.5 136.7Z" fill="url(#it)"/><path d="M83.5 148.1 L100.0 157.6 L100.0 146.2 L83.5 136.7Z" fill="url(#il)"/><path d="M149.4 129.1 L100.0 157.6 L100.0 146.2 L149.4 117.7Z" fill="url(#ir)"/><path d="M100.0 77.8 L149.4 106.3 L132.9 115.8 L83.5 87.3Z" fill="url(#it)"/><path d="M83.5 98.7 L132.9 127.2 L132.9 115.8 L83.5 87.3Z" fill="url(#il)"/><path d="M149.4 117.7 L132.9 127.2 L132.9 115.8 L149.4 106.3Z" fill="url(#ir)"/><path d="M83.5 87.3 L132.9 115.8 L116.5 125.3 L67.1 96.8Z" fill="url(#it)"/><path d="M67.1 108.2 L116.5 136.7 L116.5 125.3 L67.1 96.8Z" fill="url(#il)"/><path d="M132.9 127.2 L116.5 136.7 L116.5 125.3 L132.9 115.8Z" fill="url(#ir)"/><path d="M67.1 96.8 L116.5 125.3 L100.0 134.8 L50.6 106.3Z" fill="url(#it)"/><path d="M50.6 117.7 L100.0 146.2 L100.0 134.8 L50.6 106.3Z" fill="url(#il)"/><path d="M116.5 136.7 L100.0 146.2 L100.0 134.8 L116.5 125.3Z" fill="url(#ir)"/><path d="M100.0 66.4 L116.5 75.9 L67.1 104.4 L50.6 94.9Z" fill="url(#it)"/><path d="M50.6 106.3 L67.1 115.8 L67.1 104.4 L50.6 94.9Z" fill="url(#il)"/><path d="M116.5 87.3 L67.1 115.8 L67.1 104.4 L116.5 75.9Z" fill="url(#ir)"/><path d="M132.9 85.4 L149.4 94.9 L100.0 123.4 L83.5 113.9Z" fill="url(#it)"/><path d="M83.5 125.3 L100.0 134.8 L100.0 123.4 L83.5 113.9Z" fill="url(#il)"/><path d="M149.4 106.3 L100.0 134.8 L100.0 123.4 L149.4 94.9Z" fill="url(#ir)"/><path d="M100.0 55.0 L149.4 83.5 L132.9 93.0 L83.5 64.5Z" fill="url(#it)"/><path d="M83.5 75.9 L132.9 104.4 L132.9 93.0 L83.5 64.5Z" fill="url(#il)"/><path d="M149.4 94.9 L132.9 104.4 L132.9 93.0 L149.4 83.5Z" fill="url(#ir)"/><path d="M83.5 64.5 L132.9 93.0 L116.5 102.5 L67.1 74.0Z" fill="url(#it)"/><path d="M67.1 85.4 L116.5 113.9 L116.5 102.5 L67.1 74.0Z" fill="url(#il)"/><path d="M132.9 104.4 L116.5 113.9 L116.5 102.5 L132.9 93.0Z" fill="url(#ir)"/><path d="M67.1 74.0 L116.5 102.5 L100.0 112.0 L50.6 83.5Z" fill="url(#it)"/><path d="M50.6 94.9 L100.0 123.4 L100.0 112.0 L50.6 83.5Z" fill="url(#il)"/><path d="M116.5 113.9 L100.0 123.4 L100.0 112.0 L116.5 102.5Z" fill="url(#ir)"/><path d="M100.0 43.6 L116.5 53.1 L67.1 81.6 L50.6 72.1Z" fill="url(#it)"/><path d="M50.6 83.5 L67.1 93.0 L67.1 81.6 L50.6 72.1Z" fill="url(#il)"/><path d="M116.5 64.5 L67.1 93.0 L67.1 81.6 L116.5 53.1Z" fill="url(#ir)"/><path d="M116.5 53.1 L132.9 62.6 L83.5 91.1 L67.1 81.6Z" fill="url(#it)"/><path d="M67.1 93.0 L83.5 102.5 L83.5 91.1 L67.1 81.6Z" fill="url(#il)"/><path d="M132.9 74.0 L83.5 102.5 L83.5 91.1 L132.9 62.6Z" fill="url(#ir)"/><path d="M132.9 62.6 L149.4 72.1 L100.0 100.6 L83.5 91.1Z" fill="url(#it)"/><path d="M83.5 102.5 L100.0 112.0 L100.0 100.6 L83.5 91.1Z" fill="url(#il)"/><path d="M149.4 83.5 L100.0 112.0 L100.0 100.6 L149.4 72.1Z" fill="url(#ir)"/><path d="M83.5 41.7 L132.9 70.2 L116.5 79.7 L67.1 51.2Z" fill="url(#it)"/><path d="M67.1 62.6 L116.5 91.1 L116.5 79.7 L67.1 51.2Z" fill="url(#il)"/><path d="M132.9 81.6 L116.5 91.1 L116.5 79.7 L132.9 70.2Z" fill="url(#ir)"/><path d="M67.1 51.2 L116.5 79.7 L100.0 89.2 L50.6 60.7Z" fill="url(#it)"/><path d="M50.6 72.1 L100.0 100.6 L100.0 89.2 L50.6 60.7Z" fill="url(#il)"/><path d="M116.5 91.1 L100.0 100.6 L100.0 89.2 L116.5 79.7Z" fill="url(#ir)"/><path d="M100.0 20.8 L116.5 30.3 L67.1 58.8 L50.6 49.3Z" fill="url(#it)"/><path d="M50.6 60.7 L67.1 70.2 L67.1 58.8 L50.6 49.3Z" fill="url(#il)"/><path d="M116.5 41.7 L67.1 70.2 L67.1 58.8 L116.5 30.3Z" fill="url(#ir)"/><path d="M116.5 30.3 L132.9 39.8 L83.5 68.3 L67.1 58.8Z" fill="url(#it)"/><path d="M67.1 70.2 L83.5 79.7 L83.5 68.3 L67.1 58.8Z" fill="url(#il)"/><path d="M132.9 51.2 L83.5 79.7 L83.5 68.3 L132.9 39.8Z" fill="url(#ir)"/><path d="M132.9 39.8 L149.4 49.3 L100.0 77.8 L83.5 68.3Z" fill="url(#it)"/><path d="M83.5 79.7 L100.0 89.2 L100.0 77.8 L83.5 68.3Z" fill="url(#il)"/><path d="M149.4 60.7 L100.0 89.2 L100.0 77.8 L149.4 49.3Z" fill="url(#ir)"/><path d="M100.0 9.4 L149.4 37.9 L132.9 47.4 L83.5 18.9Z" fill="url(#it)"/><path d="M83.5 30.3 L132.9 58.8 L132.9 47.4 L83.5 18.9Z" fill="url(#il)"/><path d="M149.4 49.3 L132.9 58.8 L132.9 47.4 L149.4 37.9Z" fill="url(#ir)"/><path d="M83.5 18.9 L132.9 47.4 L116.5 56.9 L67.1 28.4Z" fill="url(#it)"/><path d="M67.1 39.8 L116.5 68.3 L116.5 56.9 L67.1 28.4Z" fill="url(#il)"/><path d="M132.9 58.8 L116.5 68.3 L116.5 56.9 L132.9 47.4Z" fill="url(#ir)"/><path d="M67.1 28.4 L116.5 56.9 L100.0 66.4 L50.6 37.9Z" fill="url(#it)"/><path d="M50.6 49.3 L100.0 77.8 L100.0 66.4 L50.6 37.9Z" fill="url(#il)"/><path d="M116.5 68.3 L100.0 77.8 L100.0 66.4 L116.5 56.9Z" fill="url(#ir)"/><path d="M132.9 93.0 L154.3 105.3 L137.8 114.8 L116.5 102.5Z" fill="#f2c88f"/><path d="M116.5 113.9 L137.8 126.2 L137.8 114.8 L116.5 102.5Z" fill="url(#il)"/><path d="M154.3 116.8 L137.8 126.2 L137.8 114.8 L154.3 105.3Z" fill="url(#ir)"/></g><g transform="translate(150.2 118.2) rotate(-8)"><path d="M-2 -8c6-3 14-3 20 0l22 8c6 2 9 8 6 13l-8 14c-3 5-9 7-14 5l-26-10c-4-2-6-6-5-10" fill="#f3c7a0" stroke="#a7684a" stroke-width="2"/><path d="M-6 -4c6 0 12 1 16 4M-6 6c6 0 12 1 16 3" stroke="#a7684a" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg>
     <ul class="checks">
-      <li><i data-ic="check"></i>Bir bloğu tutun</li>
+      <li><i data-ic="check"></i>Bir blok seçin</li>
       <li><i data-ic="check"></i>Yavaşça çekin</li>
       <li><i data-ic="check"></i>Kuleyi devirmeyin</li>
     </ul>
-    <p class="mut" style="font-size:14px;margin:0 0 4px">Çektiğin bloğu kulenin tepesinde parlayan yerlerden birine dokunarak koyarsın; kule uzar. Kıpırdamayan sıkışık bloğu zorlama; gevşek olanı bul. Bloğa dokun: sarı oklar çekme yönünü gösterir, o yönde sürükle. Kuleyi döndürmek için yanlardaki ok düğmelerini kullan ya da boş alanda sürükle; iki parmakla yakınlaştır.</p>
-    <button class="btn or" data-go="menu" style="max-width:240px;margin:8px auto 0">Geri</button>
+    <button class="btn or" data-go="menu" style="max-width:240px;margin:14px auto 0">Geri</button>
   </div>
 </section>
 
