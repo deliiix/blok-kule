@@ -1,5 +1,7 @@
 plugins { id 'com.android.application' }
 
+def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
 android {
     namespace 'com.kulego.app'
     compileSdk 34
@@ -7,8 +9,8 @@ android {
         applicationId 'com.kulego.app'
         minSdk 24
         targetSdk 34
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
-        versionName "0.1." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+        versionCode runNo
+        versionName "0.1.${runNo}"
     }
     signingConfigs {
         // Test key for sideloading only; the Play Store build will use a separate, private key.
