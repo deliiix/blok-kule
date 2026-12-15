@@ -261,6 +261,39 @@ test('devrilme algılama + skor kaydı', async () => {
   if (saved !== 5) throw new Error('skor kaydedilmedi: ' + saved);
 });
 
+// Regression (phone report): when the tower fell, physics for all blocks blocked each frame; screen and sound locked up.
+test('kule çevrilince ışık kamerayla döner (ters taraf kararmaz)', async () => {
+  const p = await open(); await startSingle(p);
+  const r = await ev(p, `[0.6,2.2,3.74,5.3].map(th=>{theta=th;placeCam();const s=sun.position.clone().sub(camT).normalize(),c=cam.position.clone().sub(camT).normalize();return +s.dot(c).toFixed(3)})`);
+  if (new Set(r).size !== 1) throw new Error('ışık açısı değişiyor: ' + r);
+});
+
+test('kule yıkılınca fizik yükü sınırlı kalır, sonuç ekranı gelir', async () => {
+  const p = await open(); await startSingle(p, 'S.stack=false');
+  // cost of the physics in one frame, before and after the game is over, for the same falling tower
+  const r = await ev(p, `(()=>{for(const b of levels[9])b.body.applyImpulse({x:60,y:0,z:30},true);
+    const run=()=>{const ms=[];for(let f=0;f<20;f++){const t0=performance.now();tick(performance.now(),.05);ms.push(performance.now()-t0)}ms.sort((a,b)=>a-b);return ms[10]};
+    const before=(()=>{const ms=[];for(let f=0;f<20;f++){const t0=performance.now();for(let i=0;i<12;i++)physStep();ms.push(performance.now()-t0)}ms.sort((a,b)=>a-b);return ms[10]})();
+    gameOver('fall');const after=run();return {before:+before.toFixed(1),after:+after.toFixed(1)}})()`);
+  if (!(r.after < r.before / 2.5)) throw new Error('yük azalmadı: ' + JSON.stringify(r));
+  await until(p, `screen==='result'`, 30000);
+  if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+test('blok taşınırken kule yıkılırsa oyun biter, taşınan blok havada kalmaz', async () => {
+  const p = await open();
+  for (const stk of [true, false]) {
+    await startSingle(p, `S.stack=${stk}`);
+    await ev(p, `(()=>{const b=levels.slice(4,12).flat().find(x=>x.slip<.15);const r=b.body.rotation();const ax=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
+      const t=b.body.translation();b.body.setTranslation({x:t.x+ax.x*2.2,y:t.y,z:t.z+ax.z*2.2},true);startCarry(b,ax);window.__b=b;
+      for(const x of levels[levels.length-2])x.body.applyImpulse({x:60,y:0,z:30},true)})()`);
+    await until(p, `state==='over'`, 8000);
+    await until(p, `screen==='result'`, 30000);
+    const r = await ev(p, `({state,screen,carry:!!carry,kin:__b.body.isKinematic(),ghosts:ghosts.length})`);
+    if (r.state !== 'over' || r.screen !== 'result' || r.carry || r.kin || r.ghosts) throw new Error(JSON.stringify(r));
+  }
+});
+
 test('düşük FPS (CPU 6x yavaş): blok çekme çalışır, kule durur', async () => {
   const p = await open(); const cdp = await p.context().newCDPSession(p);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });

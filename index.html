@@ -565,7 +565,7 @@ function showHand(first){state='handoff';
 function endTurn(){scores[cur]++;knock(700,.06,.25);
  if(mode==='net'){netSend({t:'turn',n:++turnNo,p:poses(true),lv:blocks.map(b=>[b.level,b.slot==null?-1:b.slot]),sc:scores,gt:gameTime});cur=1-cur;rp=null;waitTurn()}
  else if(mode==='two'){cur=1-cur;showHand(false)}else{toast(t('plusOne'));beginTurn()}}
-function gameOver(why){if(state==='over')return;state='over';overT=0;reason=why;loser=cur;drag=null;
+function gameOver(why){if(state==='over')return;state='over';overT=0;reason=why;loser=cur;drag=null;dropCarry();
  if(mode==='net'&&cur===netMe&&why!=='left')netSend({t:'over',r:why});
  if(why==='fall'){crash();vib([80,40,160])}else{knock(200,.3,.4);vib(200)}
  setSel(null)}
@@ -624,7 +624,9 @@ function placeAt(slot,off=0){const c=carry;if(!c||state!=='place')return;hideGho
  Object.assign(c,{t:0,dur:.7,pts:[h,V(end.x,c.base.lift,end.z),end],ks:[0,.45,1],q0:c.q1.clone(),phase:'down',slot});
  state='carry';knock(800,.03,.15);updHud()}
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-function stepCarry(){const c=carry;if(state==='place')return;c.t+=STEP;const u=Math.min(1,c.t/c.dur);const n=c.pts.length-1;
+function dropCarry(){hideGhosts();aim=null;const c=carry;carry=null;if(!c)return;const b=c.b;
+ if(b.out)return;colOn(b,true);b.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true)}
+function stepCarry(){const c=carry;if(state==='place'||state==='over')return;c.t+=STEP;const u=Math.min(1,c.t/c.dur);const n=c.pts.length-1;
  let k=0;while(k<n-1&&u>c.ks[k+1])k++;const p=c.pts[k].clone().lerp(c.pts[k+1],ease((u-c.ks[k])/(c.ks[k+1]-c.ks[k])));
  const q=c.q0.clone().slerp(c.q1,c.phase==='up'?ease(Math.min(1,Math.max(0,(u-c.ks[2])/(1-c.ks[2])))):1);
  c.b.body.setNextKinematicTranslation({x:p.x,y:p.y,z:p.z});c.b.body.setNextKinematicRotation({x:q.x,y:q.y,z:q.z,w:q.w});
@@ -720,14 +722,28 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();R=clampR(R*(1+e.deltaY*.0
 // ---------- camera ----------
 let theta=.6,R=18;const camT=V(0,NL*H*.5,0);
 const clampR=r=>Math.max(7,Math.min(32,r)),clampY=y=>Math.max(1,Math.min(levels.length*H+1,y));
-function placeCam(){const el=.32;cam.position.set(camT.x+R*Math.cos(el)*Math.sin(theta),camT.y+R*Math.sin(el)+1,camT.z+R*Math.cos(el)*Math.cos(theta));cam.lookAt(camT)}
+function placeCam(){const el=.32;cam.position.set(camT.x+R*Math.cos(el)*Math.sin(theta),camT.y+R*Math.sin(el)+1,camT.z+R*Math.cos(el)*Math.cos(theta));cam.lookAt(camT);placeLights()}
+// The lights turn with the camera, so the tower is lit the same from every side: before, the side facing
+// away from the sun went dark and blocks were hard to see on a phone screen.
+const SUN0=sun.position.clone(),FILL0=fill.position.clone(),TH0=.6,_up=V(0,1,0);
+function placeLights(){const a=theta-TH0;sun.position.copy(SUN0).applyAxisAngle(_up,a);fill.position.copy(FILL0).applyAxisAngle(_up,a)}
 
 // ---------- loop ----------
 let last=performance.now(),acc=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+ try{tick(now,dt)}catch(e){console.error(e)}   // one bad frame must never freeze the game
+ try{updArrows();placeCam();renderer.render(scene,cam)}catch(e){console.error(e)}}
+// When the whole tower falls every block moves at once, and 240 Hz steps cost far more than a phone frame:
+// the screen and sound locked up. After the game is over the fall runs at 60 Hz (a quarter of the work)
+// within a time budget, so at worst it plays a little slower. Once the result shows, the physics stops.
+const PHYS_MS=8;
+function tick(now,dt){
  const live=screen==='game'||state==='over';
  if(world&&live&&state!=='pause'&&state!=='handoff'){const remote=mode==='net'&&cur!==netMe;
-  if(remote){mirror()}else{acc+=dt;let n=0;while(acc>=STEP&&n<12){physStep();acc-=STEP;n++}if(n===12)acc=0;
+  if(remote){mirror()}else if(!(state==='over'&&overT>5)){const over=state==='over',h=over?STEP*4:STEP;if(world.timestep!==h)world.timestep=h;
+   acc+=dt;let n=0;const t0=performance.now();
+   while(acc>=h&&n<12){physStep();acc-=h;n++;if(over&&performance.now()-t0>PHYS_MS)break}
+   if(n===12)acc=0;else if(over)acc=Math.min(acc,h*2);
   for(const b of blocks){const t=b.body.translation(),r=b.body.rotation();b.mesh.position.set(t.x,t.y,t.z);b.mesh.quaternion.set(r.x,r.y,r.z,r.w)}
   if(mode==='net')streamPoses(now)}
   if(state==='wait')gameTime+=dt;
@@ -740,8 +756,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   else if(state==='settle'){settleMax+=dt;settleT=maxMotion()<.08?settleT+dt:0;if(settleT>.5||settleMax>4)endTurn()}
   else if(state==='over'){overT+=dt;if(overT>2.6&&screen==='game'){showResult()}}
  }
- if(!live||state==='handoff'){theta+=dt*.25}else if(rotDir)theta+=rotDir*dt*1.6
- updArrows();placeCam();renderer.render(scene,cam)}
+ if(!live||state==='handoff'){theta+=dt*.25}else if(rotDir)theta+=rotDir*dt*1.6}
 
 // ---------- online (peer to peer, PeerJS) ----------
 // Matching: random players meet in shared slots, friends meet with a 4-digit room code.
