@@ -733,16 +733,21 @@ test('turnuva ağacı: 5 oyuncu, bay geçişleri, çelişkili ve tek taraflı ra
   if (!r.same) throw new Error('kayıt sırası ağacı değiştirdi');
 });
 
-test('turnuva: rakip gelmezse maça gelen oyuncu bir üst tura çıkar', async () => {
+test('turnuva: hatırlatma kurulur, maç saatinde ekran kendiliğinden açılır, rakip gelmezse gelen oyuncu geçer', async () => {
   await startEmu();
-  const Wk = 3002, off = tourAt(Wk, 20000), tour = { off, round: 40000, grace: 4000, wait: 30000 };
+  const Wk = 3002, off = tourAt(Wk, 20000), tour = { off, round: 40000, grace: 4000, wait: 30000, alert: 2000 };
   await tourRules(off, tour.round, tour.grace);
   try {
     await startPeer();
     const A = await open({ peer: true, fb: true, tour }), ghost = await fbUser();
+    await ev(A, `window.KulegoNative={remind:j=>window.__rem=JSON.parse(j),askNotify:()=>window.__ask=1}`);
     await ev(A, 'openTour()'); await until(A, `$('#b-tour').dataset.a==='join'`, 15000); await A.click('#b-tour');
+    await until(A, `window.__rem&&window.__rem.length===2`, 10000);
+    const rem = await ev(A, `({r:window.__rem,s:tS(store.get('tj')),ask:window.__ask})`);
+    if (rem.r[0].at !== rem.s - 3600000 || rem.r[1].at !== rem.s - 600000 || !/1 saat/.test(rem.r[0].b) || !rem.ask) throw new Error('hatırlatma: ' + JSON.stringify(rem));
     const r = await entry(ghost, String(Wk), 'Hayalet'); if (!r.ok) throw new Error('ikinci kayıt');
-    await until(A, `(tourRender(),$('#b-tour').dataset.a==='play')`, 40000, 1000);
+    await ev(A, `show('menu')`);
+    await until(A, `screen==='tour'&&$('#b-tour').dataset.a==='play'`, 40000, 500);   // opened by itself when the match began
     await A.click('#b-tour');
     await until(A, `store.get('ftq',[]).length===0&&!tourM`, 30000, 500);
     await A.waitForTimeout(tour.round + tour.grace - 15000);

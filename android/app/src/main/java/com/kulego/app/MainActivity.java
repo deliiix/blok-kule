@@ -2,6 +2,7 @@ package com.kulego.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,6 +18,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebViewClient;
 import android.window.OnBackInvokedDispatcher;
 
@@ -72,6 +74,9 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
 
+        // Only the packaged game is ever loaded in this WebView (other links open in the browser).
+        web.addJavascriptInterface(new Bridge(), "KulegoNative");
+
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -115,6 +120,21 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+    }
+
+    /** Called from the page: tournament reminders and the notification permission. */
+    private final class Bridge {
+        @JavascriptInterface
+        public void remind(String json) { Reminders.set(getApplicationContext(), json); }
+
+        @JavascriptInterface
+        public void askNotify() {
+            if (Build.VERSION.SDK_INT < 33) return;
+            runOnUiThread(() -> {
+                if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 8);
+            });
+        }
     }
 
     /** Asks the game what back means on the current screen; the page answers "exit" on the splash/menu. */
