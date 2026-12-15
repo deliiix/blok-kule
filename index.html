@@ -699,7 +699,9 @@ function startCarry(b,out){
  const below=levels[t-1];let cx=0,cz=0,maxTop=0;
  for(const x of below){const p=pos(x);cx+=p.x;cz+=p.z;maxTop=Math.max(maxTop,p.y+x.h/2)}
  cx/=below.length||1;cz/=below.length||1;
- if(levels[t].length){const p=pos(levels[t][0]);if(odd)cz=p.z;else cx=p.x}
+ // a row already started: line up with the block in it (not the row below, which may have moved a little),
+ // so the new block never overlaps its neighbour and knocks the top off
+ if(levels[t].length){const e=levels[t][0],p=pos(e);if(odd){cz=p.z;if(e.slot!=null)cx=p.x-(e.slot-1)*(W+GAP)}else{cx=p.x;if(e.slot!=null)cz=p.z-(e.slot-1)*(W+GAP)}}
  const p0=pos(b).clone(),lift=Math.max(p0.y,maxTop)+2.2;
  const r=b.body.rotation();
  const pO=p0.clone().addScaledVector(out,1.3);
