@@ -397,6 +397,26 @@ test('aynı telefonda iki kişi: sıra devri sonrası kule ayakta', async () => 
   if (s.state !== 'play' || s.cur !== 1 || s.sc[0] !== 1) throw new Error(JSON.stringify(s));
 });
 
+test('aynı telefonda seri: 3 maçta 2 kazanan, hamle süresi 15 sn, kaybeden sonraki maça başlar', async () => {
+  const p = await open(); await ev(p, `S.turn=60;save();startGame('two','orta')`);
+  if (await ev(p, 'turnSec') !== 15) throw new Error('hamle süresi: ' + await ev(p, 'turnSec'));
+  await p.click('#b-cont');
+  await ev(p, `gameOver('fall')`); await until(p, `screen==='result'`, 15000);   // player 0 knocked it over
+  if (await p.textContent('#rv') !== '0 – 1') throw new Error('seri: ' + await p.textContent('#rv'));
+  if (!/Sonraki/.test(await p.textContent('#b-again'))) throw new Error('düğme: ' + await p.textContent('#b-again'));
+  await p.click('#b-again');
+  let s = await ev(p, '({g:ser.g,w:ser.w,cur,screen,turnSec})');
+  if (s.g !== 2 || s.cur !== 0 || s.screen !== 'hand' || s.w.join() !== '0,1' || s.turnSec !== 15) throw new Error(JSON.stringify(s));
+  await p.click('#b-cont'); await ev(p, `cur=1;gameOver('time')`); await until(p, `screen==='result'`, 15000);   // player 1 runs out of time
+  if (await p.textContent('#rv') !== '1 – 1' || !/Sonraki/.test(await p.textContent('#b-again'))) throw new Error('1-1 değil');
+  await p.click('#b-again'); s = await ev(p, '({g:ser.g,cur})'); if (s.g !== 3 || s.cur !== 1) throw new Error(JSON.stringify(s));
+  await p.click('#b-cont'); await ev(p, `gameOver('fall')`); await until(p, `screen==='result'`, 15000);   // player 1 loses the decider
+  if (await p.textContent('#rv') !== '2 – 1' || !/seriyi kazandı/.test(await p.textContent('#rt')) || !/Tekrar/.test(await p.textContent('#b-again'))) throw new Error('seri sonu: ' + await p.textContent('#rt'));
+  await p.click('#b-again'); s = await ev(p, '({g:ser.g,w:ser.w,cur})');
+  if (s.g !== 1 || s.w.join() !== '0,0' || s.cur !== 0) throw new Error('yeni seri: ' + JSON.stringify(s));
+  if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
 for (const vp of [[320, 568], [360, 800], [412, 915], [768, 1024]]) {
   test(`ekran ${vp[0]}x${vp[1]}: hiçbir ekranda taşma yok`, async () => {
     const p = await open({ viewport: { width: vp[0], height: vp[1] } });
@@ -440,6 +460,33 @@ test('online: eşleşme, kurallar eşit, sıra devri, konumlar aynı', async () 
   const sc = await ev(pas, 'scores'); if (sc[1 - await ev(pas, 'netMe')] !== 1) throw new Error('skor eşitlenmedi ' + sc);
   await pas.waitForTimeout(2000);
   if (await st(pas) !== 'play') throw new Error('devir sonrası kule devrildi');
+  for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
+  await A.context().close(); await B.context().close();
+});
+
+test('online seri: iki tarafta aynı skor, kaybeden başlar, seri bitince kayıt', async () => {
+  const { A, B, act, pas } = await pair();
+  for (const p of [A, B]) if (await ev(p, 'turnSec') !== 15) throw new Error('hamle süresi 15 değil');
+  const loserIdx = await ev(act, 'netMe');
+  for (let g = 1; g <= 2; g++) {
+    const who = (await ev(A, 'cur===netMe')) ? A : B;
+    if (await ev(who, 'netMe') !== loserIdx) throw new Error(`maç ${g}: kaybeden başlamadı`);
+    await ev(who, `gameOver('fall')`);
+    await until(A, `screen==='result'`, 15000); await until(B, `screen==='result'`, 15000);
+    const [wa, wb] = await Promise.all([A, B].map(p => ev(p, 'ser.w.join()')));
+    if (wa !== wb || wa.split(',')[1 - loserIdx] !== String(g)) throw new Error(`maç ${g} seri: ${wa} / ${wb}`);
+    if (g === 1) {
+      if (!/Sonraki/.test(await pas.textContent('#b-again'))) throw new Error('sonraki maç düğmesi yok');
+      if (await ev(A, 'getOpp().length') !== 0) throw new Error('seri bitmeden kayıt yapıldı');
+      await pas.click('#b-again');
+      await until(A, `screen==='game'&&ser.g===2`, 15000); await until(B, `screen==='game'&&ser.g===2`, 15000);
+    }
+  }
+  const t = await pas.textContent('#rt'); if (!/Kazandın/.test(t)) throw new Error('kazanan: ' + t);
+  if (!/Kaybettin/.test(await act.textContent('#rt'))) throw new Error('kaybeden başlık');
+  const o = await ev(pas, 'getOpp()[0]'); if (!o || o.w !== 1 || o.l !== 0) throw new Error('kayıt: ' + JSON.stringify(o));
+  await act.click('#b-again');
+  await until(A, `screen==='game'&&ser.g===1&&ser.w.join()==='0,0'`, 15000); await until(B, `screen==='game'&&ser.g===1&&ser.w.join()==='0,0'`, 15000);
   for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
   await A.context().close(); await B.context().close();
 });
