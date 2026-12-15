@@ -56,7 +56,7 @@ let browser;
 const URL0 = `http://127.0.0.1:${WEB_PORT}/index.html`;
 async function open(opt = {}) {
   const ctx = await browser.newContext({ locale: opt.locale || 'tr-TR', viewport: opt.viewport || { width: 375, height: 740 }, hasTouch: !!opt.touch });
-  if (opt.fb) await ctx.addInitScript(`window.__FBH=${JSON.stringify(FBH)}`);
+  if (opt.fb) await ctx.addInitScript(`window.__FBH=${JSON.stringify({ ...FBH, ...(opt.tour ? { tour: opt.tour } : {}) })}`);
   if (opt.peer) await ctx.addInitScript(`window.__PEER={host:'127.0.0.1',port:${PEER_PORT},path:'/',secure:false,debug:0}`);
   const page = await ctx.newPage();
   page.errors = []; page.external = [];
@@ -437,7 +437,7 @@ for (const vp of [[320, 568], [360, 800], [412, 915], [768, 1024]]) {
   test(`ekran ${vp[0]}x${vp[1]}: hiçbir ekranda taşma yok`, async () => {
     const p = await open({ viewport: { width: vp[0], height: vp[1] } });
     const bad = [];
-    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pause', 'result']) {
+    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pause', 'result', 'tour']) {
       await ev(p, `netStop();show('${id}')`); if (id === 'online') await ev(p, 'netStop()');
       const o = await p.evaluate(w => [...document.querySelectorAll('.scr.on *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > w + 1).length, vp[0]);
       if (o) bad.push(id);
@@ -641,6 +641,114 @@ test('online seri sıralamaya işlenir, Dünya/Haftalık listesinde görünür, 
   await ev(win, `show('settings')`); await win.click('#t-wipe'); await win.click('#t-wipe');
   for (let i = 0; i < 30; i++) { if ((await fsCall(viewer, '/players/' + uid)).status === 404) break; await win.waitForTimeout(500); if (i === 29) throw new Error('kayıt silinmedi'); }
   for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+// ---------- weekly tournament (emulator; the schedule constants are moved to "now" for the test) ----------
+async function tourRules(off, round, grace) {
+  let txt = fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8');
+  if (off != null) txt = txt.replace('return 838800000;', `return ${off};`).replace('return 1200000;', `return ${round};`).replace('return 180000;', `return ${grace};`);
+  const r = await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${FBH.pid}:securityRules`, { method: 'PUT', body: JSON.stringify({ rules: { files: [{ content: txt }] } }) });
+  if (!r.ok) throw new Error('kurallar yüklenmedi: ' + await r.text());
+}
+const WEEK = 604800000;
+// a tournament W that starts `inMs` from now
+const tourAt = (W, inMs) => Date.now() + inMs - W * WEEK;
+const entry = (u, w, n) => commit(u, [{ ...W(`tours/${w}/e/${u.uid}`, { n, av: 'm' }, { exists: false }), updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] }]);
+const treport = (u, w, id, win) => commit(u, [W(`tours/${w}/r/${id}`, { win }, { exists: false })]);
+
+test('turnuva kuralları: kayıt başlangıca kadar, rapor sadece kendi adına ve kendi turunda', async () => {
+  await startEmu();
+  const Wk = 3000, w = String(Wk), off = tourAt(Wk, 7000);
+  await tourRules(off, 20000, 3000);
+  try {
+    const A = await fbUser(), B = await fbUser(), C = await fbUser();
+    const must = async (what, r, ok) => { if (!!r.ok !== ok) throw new Error(`${what}: ${ok ? 'reddedildi' : 'kabul edildi'} (${r.status} ${JSON.stringify(r.j).slice(0, 200)})`); };
+    await must('A kaydı', await entry(A, w, 'A'), true);
+    await must('B kaydı', await entry(B, w, 'B'), true);
+    await must('başkası adına kayıt', await commit(C, [{ ...W(`tours/${w}/e/${A.uid}`, { n: 'X', av: 'm' }), updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] }]), false);
+    await must('uzak haftaya kayıt', await entry(C, String(Wk + 3), 'C'), false);
+    await must('başlamadan rapor', await treport(A, w, `0-0-${A.uid}`, A.uid), false);
+    await new Promise(r => setTimeout(r, 7500));
+    await must('başladıktan sonra kayıt', await entry(C, w, 'C'), false);
+    await must('başladıktan sonra kaydı silme', await commit(A, [{ delete: `projects/${FBH.pid}/databases/(default)/documents/tours/${w}/e/${A.uid}` }]), false);
+    await must('A raporu', await treport(A, w, `0-0-${A.uid}`, A.uid), true);
+    await must('rapor değiştirme', await commit(A, [W(`tours/${w}/r/0-0-${A.uid}`, { win: B.uid })]), false);
+    await must('başkası adına rapor', await treport(A, w, `0-0-${B.uid}`, A.uid), false);
+    await must('gelecek tur raporu', await treport(B, w, `1-0-${B.uid}`, B.uid), false);
+    await must('kayıtsız oyuncu raporu', await treport(C, w, `0-0-${C.uid}`, C.uid), false);
+    await new Promise(r => setTimeout(r, 23500));
+    await must('tur bitince rapor', await treport(B, w, `0-0-${B.uid}`, B.uid), false);
+  } finally { await tourRules(); }
+});
+
+test('turnuva: iki oyuncu kaydolur, maç saatinde bağlanır, seri sonunda şampiyon belli olur', async () => {
+  await startEmu();
+  const Wk = 3001, off = tourAt(Wk, 30000), tour = { off, round: 150000, grace: 5000, wait: 30000 };
+  await tourRules(off, tour.round, tour.grace);
+  try {
+    await startPeer();
+    const A = await open({ peer: true, fb: true, tour }), B = await open({ peer: true, fb: true, tour });
+    await ev(A, `S.name='Ali';save()`); await ev(B, `S.name='Ayşe';save()`);
+    for (const p of [A, B]) { await ev(p, 'openTour()'); await until(p, `$('#b-tour').style.display===''&&$('#b-tour').dataset.a==='join'`, 15000); await p.click('#b-tour'); }
+    for (const p of [A, B]) await until(p, `(tourRender(),/^2 /.test($('#tr-sub').textContent))`, 15000, 1000);
+    for (const p of [A, B]) await until(p, `(tourRender(),$('#b-tour').dataset.a==='play')`, 45000, 1000);
+    await A.click('#b-tour'); await B.click('#b-tour');
+    await until(A, `screen==='game'`, 40000).catch(async e => { throw new Error('bağlanmadı: ' + JSON.stringify(await Promise.all([A, B].map(p => ev(p, 'JSON.stringify({tourM,net:net&&{host:net.host,conn:!!net.conn,opp:net.opp,peer:net.peer&&net.peer.id},screen,me:fbU.uid})'))))) });
+    await until(B, `screen==='game'`, 40000);
+    const loser = (await ev(A, 'cur===netMe')) ? A : B, winner = loser === A ? B : A;
+    for (let g = 1; g <= 2; g++) {
+      const who = (await ev(A, 'cur===netMe')) ? A : B;
+      if (who !== loser) throw new Error('kaybeden başlamadı');
+      await ev(who, `gameOver('fall')`);
+      await until(A, `screen==='result'`, 15000); await until(B, `screen==='result'`, 15000);
+      if (g === 1) { await winner.click('#b-again'); await until(A, `screen==='game'&&ser.g===2`, 15000); await until(B, `screen==='game'&&ser.g===2`, 15000); }
+    }
+    for (const p of [A, B]) { if (!/Turnuvaya/.test(await p.textContent('#b-again'))) throw new Error('turnuvaya dön düğmesi yok'); await p.click('#b-again'); }
+    await until(winner, `screen==='tour'&&/Şampiyonsun/.test($('#tr-sub').textContent)`, 20000, 500);
+    const wn = await ev(winner, 'myName()');
+    await until(loser, `(tourRender(),new RegExp('Şampiyon: '+${JSON.stringify(wn)}).test($('#tr-sub').textContent))`, 20000, 1000);
+    for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
+  } finally { await tourRules(); }
+});
+
+test('turnuva ağacı: 5 oyuncu, bay geçişleri, çelişkili ve tek taraflı raporlar', async () => {
+  const p = await open();
+  const r = await ev(p, `(()=>{const w='3100',T=tS(w),R=TOUR.round,G=TOUR.grace;
+    const E=['u1aaaa','u2bbbb','u3cccc','u4dddd','u5eeee'].map((id,i)=>({_id:id,n:'P'+(i+1)}));
+    const B0=tourBracket(w,E,[],T+1000);
+    const first=B0.rounds[0],real=first.filter(m=>m.st==='live'),byes=first.filter(m=>m.st==='bye');
+    // round 0: the only real match is decided by two equal reports; the rest are byes
+    const m=real[0],rep=[{_id:'0-'+m.j+'-'+m.a,win:m.a},{_id:'0-'+m.j+'-'+m.b,win:m.a}];
+    const B1=tourBracket(w,E,rep,T+R+G+1);
+    // round 1: one match with two claims (both out), the other with a single report after the round
+    const r1=B1.rounds[1],[x,y]=r1;
+    rep.push({_id:'1-'+x.j+'-'+x.a,win:x.a},{_id:'1-'+x.j+'-'+x.b,win:x.b},{_id:'1-'+y.j+'-'+y.b,win:y.b});
+    const B2=tourBracket(w,E,rep,T+2*R+G+1);
+    const B3=tourBracket(w,E,rep,T+3*R+G+1);
+    return {R:B0.R,real:real.length,byes:byes.length,r0win:B1.rounds[0][m.j].win===m.a,
+      x:B2.rounds[1][x.j].win,y:B2.rounds[1][y.j].win===y.b,fin:B3.rounds[2][0],champ:B3.champ===y.b,
+      same:JSON.stringify(tourBracket(w,[...E].reverse(),[],T+1000).rounds)===JSON.stringify(B0.rounds)}})()`);
+  if (r.R !== 3 || r.real !== 1 || r.byes !== 3) throw new Error('ağaç: ' + JSON.stringify(r));
+  if (!r.r0win || r.x !== null || !r.y || !r.champ || r.fin.st !== 'bye') throw new Error('sonuçlar: ' + JSON.stringify(r));
+  if (!r.same) throw new Error('kayıt sırası ağacı değiştirdi');
+});
+
+test('turnuva: rakip gelmezse maça gelen oyuncu bir üst tura çıkar', async () => {
+  await startEmu();
+  const Wk = 3002, off = tourAt(Wk, 20000), tour = { off, round: 40000, grace: 4000, wait: 30000 };
+  await tourRules(off, tour.round, tour.grace);
+  try {
+    await startPeer();
+    const A = await open({ peer: true, fb: true, tour }), ghost = await fbUser();
+    await ev(A, 'openTour()'); await until(A, `$('#b-tour').dataset.a==='join'`, 15000); await A.click('#b-tour');
+    const r = await entry(ghost, String(Wk), 'Hayalet'); if (!r.ok) throw new Error('ikinci kayıt');
+    await until(A, `(tourRender(),$('#b-tour').dataset.a==='play')`, 40000, 1000);
+    await A.click('#b-tour');
+    await until(A, `store.get('ftq',[]).length===0&&!tourM`, 30000, 500);
+    await A.waitForTimeout(tour.round + tour.grace - 15000);
+    await until(A, `(tourRender(),/Şampiyonsun/.test($('#tr-sub').textContent))`, 20000, 1000);
+    if (A.errors.length) throw new Error(A.errors.join('; '));
+  } finally { await tourRules(); }
 });
 
 // ---------- runner ----------

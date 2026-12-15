@@ -26,3 +26,9 @@ Online sıralama (Firebase, proje `kulego-81126`): online seri galibiyeti 3 puan
 - Firebase konsolunda: Authentication → Sign-in method → **Anonymous** açık; Firestore Database (europe-west3) oluşturulmuş olmalı.
 - Güvenlik kuralları `firestore.rules` dosyasındadır: Firestore Database → Rules sekmesine yapıştırıp **Publish**. Kurallar, iki oyuncu aynı kazananı bildirmeden puan verilmesine izin vermez.
 - Testler gerçek projeye dokunmaz; `tests/` içindeki Firebase emülatörüyle çalışır (Java 21 gerekir).
+
+Haftalık turnuva (menü → Turnuva): eleme usulü, en fazla 64 oyuncu.
+- Kayıt hafta boyunca açık, Cumartesi 20:00'de (Türkiye saati) başlar; her tur 20 dk, 3 maçta 2 kazanan seri.
+- Eşleşme ağacı kayıt listesinden her telefonda aynı şekilde çıkar; oyuncu sayısı tutmazsa bazıları turu bay geçer.
+- İki oyuncu da sonucu bildirir: aynı bildirim kazananı belirler; tur sonunda tek bildirim varsa (rakip gelmedi ya da çıktı) bildiren geçer; ikisi de kendini kazanan bildirirse ikisi de elenir.
+- Zamanlama `firestore.rules` (tOff/tRound/tGrace) ve `index.html` (TOUR) içinde aynı olmalıdır.

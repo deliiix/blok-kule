@@ -41,6 +41,34 @@ service cloud.firestore {
       allow delete: if signed() && uid == me();
     }
 
+    // ---- weekly knockout tournament ----
+    // Tournament w starts on Saturday 20:00 Turkey time of week w; round r runs [start + r*round, start + (r+1)*round).
+    // The bracket is drawn the same way by every phone from the entry list, which is frozen at the start.
+    function tOff() { return 838800000; }
+    function tRound() { return 1200000; }
+    function tGrace() { return 180000; }
+    function now() { return request.time.toMillis(); }
+    function tS(w) { return int(w) * 604800000 + tOff(); }
+
+    match /tours/{w}/e/{uid} {
+      allow read: if signed();
+      // sign up during the week before the start (at most 8 days ahead)
+      allow create: if signed() && uid == me() && w.matches('^[0-9]{1,6}$') && now() < tS(w) && tS(w) - now() < 691200000
+        && prof(request.resource.data) && request.resource.data.keys().hasOnly(['n', 'av', 't'])
+        && request.resource.data.t == request.time;
+      allow delete: if signed() && uid == me() && now() < tS(w);
+    }
+    // each player's report of their own match: id = round-match-uid, written once, only during that round
+    match /tours/{w}/r/{id} {
+      allow read: if signed();
+      allow create: if signed() && w.matches('^[0-9]{1,6}$') && id.matches('^[0-9]-[0-9]{1,2}-[A-Za-z0-9]{6,128}$')
+        && id.split('-')[2] == me() && exists(/databases/$(db)/documents/tours/$(w)/e/$(me()))
+        && request.resource.data.keys().hasOnly(['win']) && request.resource.data.win is string
+        && request.resource.data.win.size() <= 128
+        && now() >= tS(w) + int(id.split('-')[0]) * tRound()
+        && now() < tS(w) + (int(id.split('-')[0]) + 1) * tRound() + tGrace();
+    }
+
     match /matches/{id} {
       allow read: if signed() && me() in [resource.data.a, resource.data.b];
       // the room host opens the match when a series starts
