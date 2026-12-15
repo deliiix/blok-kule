@@ -722,8 +722,8 @@ test('online seri sıralamaya işlenir (blok + 10), Ülke/Dünya listesinde ve i
   // statistics: tap the winner's row on the loser's phone
   const lose0 = win === A ? B : A;
   await ev(lose0, `show('scores')`); await lose0.click('#sc-tab button[data-t="a"]');
-  await until(lose0, `document.querySelectorAll('#sc-list li.tap').length===1`, 10000);
-  await lose0.click('#sc-list li.tap'); await until(lose0, `screen==='stats'&&$('#st-g').textContent.startsWith('10')`, 10000);
+  await until(lose0, `rankRows.some(x=>x._id==='${wuid}')`, 10000);
+  await lose0.click(`#sc-list li.tap[data-k="${await ev(lose0, `rankRows.findIndex(x=>x._id==='${wuid}')`)}"]`); await until(lose0, `screen==='stats'&&$('#st-g').textContent.startsWith('10')`, 10000);
   const cells = await ev(lose0, `[...document.querySelectorAll('#st-g b')].map(b=>b.textContent).join()`);
   if (cells !== '10,10,0,1,0,0') throw new Error('rakibin istatistiği: ' + cells);
   await ev(lose0, `openStats('',null)`); await until(lose0, `$('#st-g b')&&$('#st-g b').textContent!=='…'`, 10000);
@@ -731,7 +731,7 @@ test('online seri sıralamaya işlenir (blok + 10), Ülke/Dünya listesinde ve i
   if (!mine.startsWith('0,0,0,0,1,0|') || !/Rakiplerim/.test(mine)) throw new Error('kendi istatistiğim: ' + mine);
   const lose = win === A ? B : A;
   await ev(lose, `show('scores')`); await lose.click('#sc-tab button[data-t="a"]');
-  await until(lose, `document.querySelectorAll('#sc-list li:not(.empty)').length===1&&!document.querySelector('#sc-list li.me')`, 10000);
+  await until(lose, `rankRows.some(x=>x._id==='${wuid}')&&!document.querySelector('#sc-list li.me')`, 10000);
   if ((await ev(lose, 'store.get("fbq",[]).length')) !== 0) throw new Error('kaybedenin bildirimi bekliyor');
   // delete my data: the ranking entry goes
   const uid = await ev(win, 'fbU.uid');
