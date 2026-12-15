@@ -572,13 +572,16 @@ test('rakip bulunamazsa Bot ile oynanır: Bot blok çeker, seri sürer, puan ve 
     await ev(p, `(()=>{const b=levels[3][1],s=scr(pos(b));canvas.dispatchEvent(new PointerEvent('pointerdown',{pointerId:9,clientX:s.x,clientY:s.y,bubbles:true}));canvas.dispatchEvent(new PointerEvent('pointerup',{pointerId:9,clientX:s.x,clientY:s.y,bubbles:true}))})()`);
     const sc0 = await ev(p, 'scores[1]'), tb = Date.now();
     await until(p, `(cur===0&&state==='play'&&scores[1]===${sc0 + 1})||state==='over'`, 30000);
-    if (await st(p) === 'over') throw new Error('bot oynarken kule yıkıldı');
+    if (await st(p) === 'over') break;   // the bot knocked the tower over: it loses, like a player would
   }
-  // the player loses this game: the series goes on, the bot starts the next one (loser starts: here the player)
-  await ev(p, `gameOver('fall')`); await until(p, `screen==='result'`, 8000);
+  // whoever made the tower fall loses this game; the series goes on and the loser starts the next one
+  const botFell = await st(p) === 'over';
+  if (botFell && await ev(p, 'loser') !== 1) throw new Error('bot devirdi ama kaybeden bot değil');
+  if (!botFell) await ev(p, `gameOver('fall')`);
+  await until(p, `screen==='result'`, 8000);
   const res = await ev(p, `({t:$('#rt').textContent,v:$('#rv').textContent,a:$('#b-again').textContent,q:store.get('fbq',[]).length})`);
-  if (!/Kaybettin/.test(res.t) || res.v !== '0 – 1' || !/Sonraki/.test(res.a) || res.q) throw new Error('sonuç: ' + JSON.stringify(res));
-  await p.click('#b-again'); await until(p, `screen==='game'&&mode==='bot'&&ser.g===2&&cur===0`, 8000);
+  if (!new RegExp(botFell ? 'Kazandın' : 'Kaybettin').test(res.t) || res.v !== (botFell ? '1 – 0' : '0 – 1') || !/Sonraki/.test(res.a) || res.q) throw new Error('sonuç: ' + JSON.stringify(res));
+  await p.click('#b-again'); await until(p, `screen==='game'&&mode==='bot'&&ser.g===2&&cur===${botFell ? 1 : 0}`, 8000);
   if (p.errors.length) throw new Error(p.errors.join('; '));
 });
 
