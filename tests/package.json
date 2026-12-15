@@ -2,8 +2,11 @@
   "name": "kulego-tests",
   "private": true,
   "description": "Kulego otomatik testleri (Playwright + yerel PeerJS sunucusu)",
-  "scripts": { "test": "node e2e.cjs" },
+  "scripts": {
+    "test": "node e2e.cjs"
+  },
   "devDependencies": {
+    "firebase-tools": "15.40.0",
     "peer": "1.0.2",
     "playwright": "1.63.0"
   }

@@ -3,3 +3,5 @@ android/app/src/main/assets/
 android/**/build/
 android/.gradle/
 tests/node_modules/
+firestore-debug.log
+*-debug.log

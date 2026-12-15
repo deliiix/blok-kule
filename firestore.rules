@@ -1,0 +1,69 @@
+rules_version = '2';
+// Kulego online ranking. Paste into Firebase console → Firestore Database → Rules → Publish.
+// A series win is worth 3 points, and it counts only when BOTH players reported the same winner:
+// the winner's points, the weekly table and the "claimed" mark on the match must change in one batch.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    // week number, starting Monday 00:00 Turkey time (UTC+3); the app computes the same number
+    function wk() { return string(int((request.time.toMillis() + 10800000 - 345600000) / 604800000)); }
+    function mt(id) { return /databases/$(db)/documents/matches/$(id); }
+    // true only in the batch that marks this match as claimed (each match pays out once)
+    function claimNow(id) { return id is string && id.matches('^[A-Za-z0-9]{20}$') && exists(mt(id))
+      && get(mt(id)).data.c == false && getAfter(mt(id)).data.c == true; }
+    function prof(d) { return d.n is string && d.n.size() > 0 && d.n.size() <= 16 && d.av in ['m', 'f']; }
+    function same(k) { return request.resource.data[k] == resource.data[k]; }
+
+    match /players/{uid} {
+      allow read: if signed();
+      allow create: if signed() && uid == me() && prof(request.resource.data)
+        && request.resource.data.keys().hasOnly(['n', 'av', 'pts', 'w', 'last'])
+        && request.resource.data.pts == 3 && request.resource.data.w == 1 && claimNow(request.resource.data.last);
+      allow update: if signed() && uid == me() && prof(request.resource.data)
+        && request.resource.data.keys().hasOnly(['n', 'av', 'pts', 'w', 'last'])
+        && ((same('pts') && same('w') && same('last'))
+          || (request.resource.data.pts == resource.data.pts + 3 && request.resource.data.w == resource.data.w + 1
+              && request.resource.data.last != resource.data.last && claimNow(request.resource.data.last)));
+      allow delete: if signed() && uid == me();
+    }
+
+    match /weeks/{w}/p/{uid} {
+      allow read: if signed();
+      allow create: if signed() && uid == me() && w == wk() && prof(request.resource.data)
+        && request.resource.data.keys().hasOnly(['n', 'av', 'pts', 'last'])
+        && request.resource.data.pts == 3 && claimNow(request.resource.data.last);
+      allow update: if signed() && uid == me() && w == wk() && prof(request.resource.data)
+        && request.resource.data.keys().hasOnly(['n', 'av', 'pts', 'last'])
+        && ((same('pts') && same('last'))
+          || (request.resource.data.pts == resource.data.pts + 3
+              && request.resource.data.last != resource.data.last && claimNow(request.resource.data.last)));
+      allow delete: if signed() && uid == me();
+    }
+
+    match /matches/{id} {
+      allow read: if signed() && me() in [resource.data.a, resource.data.b];
+      // the room host opens the match when a series starts
+      allow create: if signed() && id.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['a', 'b', 'c'])
+        && request.resource.data.a == me() && request.resource.data.b is string
+        && request.resource.data.b != me() && request.resource.data.c == false;
+      // the winner claims it: both reports must name them, and their points must move in the same batch
+      allow update: if signed() && resource.data.c == false && request.resource.data.c == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['c'])
+        && me() in [resource.data.a, resource.data.b]
+        && get(/databases/$(db)/documents/matches/$(id)/r/$(resource.data.a)).data.win == me()
+        && get(/databases/$(db)/documents/matches/$(id)/r/$(resource.data.b)).data.win == me()
+        && getAfter(/databases/$(db)/documents/players/$(me())).data.last == id
+        && getAfter(/databases/$(db)/documents/weeks/$(wk())/p/$(me())).data.last == id;
+
+      // each player's own report of who won; written once, never changed
+      match /r/{uid} {
+        allow read: if signed() && me() in [get(mt(id)).data.a, get(mt(id)).data.b];
+        allow create: if signed() && uid == me() && me() in [get(mt(id)).data.a, get(mt(id)).data.b]
+          && request.resource.data.keys().hasOnly(['win'])
+          && request.resource.data.win in [get(mt(id)).data.a, get(mt(id)).data.b];
+      }
+    }
+  }
+}

@@ -36,11 +36,27 @@ function startPeer() {
   return new Promise(res => { peerSrv = PeerServer({ port: PEER_PORT, host: '127.0.0.1', path: '/' }, () => res()); });
 }
 
+// ---------- Firebase emulators (auth + firestore with firestore.rules); never the real project ----------
+const FBH = { auth: 'http://127.0.0.1:9099/identitytoolkit.googleapis.com', tok: 'http://127.0.0.1:9099/securetoken.googleapis.com', fs: 'http://127.0.0.1:8080', pid: 'demo-kulego' };
+let emu = null;
+async function startEmu() {
+  if (emu) return;
+  const { spawn } = require('child_process');
+  emu = spawn(path.join(__dirname, 'node_modules/.bin/firebase'), ['emulators:start', '--only', 'auth,firestore', '--project', 'demo-kulego'], { cwd: ROOT, stdio: 'ignore', detached: true });
+  for (let i = 0; i < 120; i++) {
+    try { const [a, b] = await Promise.all([fetch('http://127.0.0.1:8080/'), fetch('http://127.0.0.1:9099/')]); if (a.ok && b.status) return; } catch (e) {}
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  throw new Error('Firebase emülatörü açılmadı');
+}
+function stopEmu() { if (emu) try { process.kill(-emu.pid, 'SIGTERM'); } catch (e) {} emu = null; }
+
 // ---------- helpers ----------
 let browser;
 const URL0 = `http://127.0.0.1:${WEB_PORT}/index.html`;
 async function open(opt = {}) {
   const ctx = await browser.newContext({ locale: opt.locale || 'tr-TR', viewport: opt.viewport || { width: 375, height: 740 }, hasTouch: !!opt.touch });
+  if (opt.fb) await ctx.addInitScript(`window.__FBH=${JSON.stringify(FBH)}`);
   if (opt.peer) await ctx.addInitScript(`window.__PEER={host:'127.0.0.1',port:${PEER_PORT},path:'/',secure:false,debug:0}`);
   const page = await ctx.newPage();
   page.errors = []; page.external = [];
@@ -431,9 +447,9 @@ for (const vp of [[320, 568], [360, 800], [412, 915], [768, 1024]]) {
 }
 
 // ---------- online ----------
-async function pair() {
+async function pair(fb = false) {
   await startPeer();
-  const A = await open({ peer: true }), B = await open({ peer: true });
+  const A = await open({ peer: true, fb }), B = await open({ peer: true, fb });
   await ev(A, `S.stack=true;S.turn=0;save()`); await ev(B, `S.stack=false;S.turn=30;save()`);
   await A.click('#s-splash .big'); await B.click('#s-splash .big');
   await A.click('text=Online Oyun'); await B.click('text=Online Oyun');
@@ -550,6 +566,83 @@ test('online: oda kodu ile bağlanma, yanlış kod', async () => {
   for (const p of [A, B, C]) await p.context().close();
 });
 
+// ---------- online ranking (Firebase emulator) ----------
+const DOCS = `${FBH.fs}/v1/projects/${FBH.pid}/databases/(default)/documents`;
+const fenc = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) } : { stringValue: v }]));
+async function fbUser() { const r = await fetch(FBH.auth + '/v1/accounts:signUp?key=x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"returnSecureToken":true}' }); const j = await r.json(); return { uid: j.localId, idt: j.idToken }; }
+async function fsCall(u, p, m, b) { const r = await fetch(DOCS + p, { method: m || 'GET', headers: { authorization: 'Bearer ' + u.idt, 'content-type': 'application/json' }, body: b && JSON.stringify(b) }); return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) }; }
+const W = (p, o, pre, mask) => ({ update: { name: `projects/${FBH.pid}/databases/(default)/documents/${p}`, fields: fenc(o) }, ...(mask ? { updateMask: { fieldPaths: mask } } : {}), ...(pre ? { currentDocument: pre } : {}) });
+const commit = (u, w) => fsCall(u, ':commit', 'POST', { writes: w });
+const wkId = (ms = Date.now()) => String(Math.floor((ms + 10800000 - 345600000) / 604800000));
+const rid = () => Array.from({ length: 20 }, () => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[Math.floor(Math.random() * 62)]).join('');
+const claim = (u, mid, pts = 3, w = 1, wk = wkId(), pre = { exists: false }) => commit(u, [W('matches/' + mid, { c: true }, { exists: true }, ['c']),
+  W('players/' + u.uid, { n: 'A', av: 'm', pts, w, last: mid }, pre), W(`weeks/${wk}/p/${u.uid}`, { n: 'A', av: 'm', pts, last: mid }, pre)]);
+
+test('sıralama kuralları: puan sadece iki oyuncu da aynı kazananı bildirince verilir', async () => {
+  await startEmu();
+  const A = await fbUser(), B = await fbUser(), C = await fbUser();
+  const must = async (what, r, ok) => { if (!!r.ok !== ok) throw new Error(`${what}: ${ok ? 'reddedildi' : 'kabul edildi'} (${r.status} ${JSON.stringify(r.j).slice(0, 300)})`); };
+  const m1 = rid();
+  await must('maç açma', await commit(A, [W('matches/' + m1, { a: A.uid, b: B.uid, c: false }, { exists: false })]), true);
+  await must('başkası adına maç', await commit(C, [W('matches/' + rid(), { a: A.uid, b: B.uid, c: false })]), false);
+  await must('elle puan yazma', await commit(A, [W('players/' + A.uid, { n: 'A', av: 'm', pts: 99, w: 33, last: '' })]), false);
+  await must('A raporu', await commit(A, [W(`matches/${m1}/r/${A.uid}`, { win: A.uid }, { exists: false })]), true);
+  await must('rakip raporu yokken alma', await claim(A, m1), false);
+  await must('maçta olmayan rapor', await commit(C, [W(`matches/${m1}/r/${C.uid}`, { win: C.uid })]), false);
+  await must('B raporu', await commit(B, [W(`matches/${m1}/r/${B.uid}`, { win: A.uid }, { exists: false })]), true);
+  await must('rapor değiştirme', await commit(B, [W(`matches/${m1}/r/${B.uid}`, { win: B.uid })]), false);
+  await must('kaybedenin alması', await commit(B, [W('matches/' + m1, { c: true }, { exists: true }, ['c']), W('players/' + B.uid, { n: 'B', av: 'f', pts: 3, w: 1, last: m1 }, { exists: false }), W(`weeks/${wkId()}/p/${B.uid}`, { n: 'B', av: 'f', pts: 3, last: m1 }, { exists: false })]), false);
+  await must('6 puan isteme', await claim(A, m1, 6, 2), false);
+  await must('yanlış hafta', await claim(A, m1, 3, 1, wkId(Date.now() - 8 * 864e5)), false);
+  await must('kazananın alması', await claim(A, m1), true);
+  const p = await fsCall(A, '/players/' + A.uid); if (p.j.fields.pts.integerValue !== '3') throw new Error('puan: ' + JSON.stringify(p.j.fields));
+  const pre = { updateTime: p.j.updateTime };
+  await must('aynı maçı ikinci kez alma', await commit(A, [W('players/' + A.uid, { n: 'A', av: 'm', pts: 6, w: 2, last: m1 }, pre)]), false);
+  // a different winner in the two reports pays nobody
+  const m2 = rid(); await commit(A, [W('matches/' + m2, { a: A.uid, b: B.uid, c: false })]);
+  await commit(A, [W(`matches/${m2}/r/${A.uid}`, { win: A.uid })]); await commit(B, [W(`matches/${m2}/r/${B.uid}`, { win: B.uid })]);
+  const wp = await fsCall(A, `/weeks/${wkId()}/p/${A.uid}`);
+  await must('çelişkili raporla alma', await claim(A, m2, 6, 2, wkId(), pre).then(async r => r.ok ? r : commit(A, [W('matches/' + m2, { c: true }, { exists: true }, ['c']), W('players/' + A.uid, { n: 'A', av: 'm', pts: 6, w: 2, last: m2 }, pre), W(`weeks/${wkId()}/p/${A.uid}`, { n: 'A', av: 'm', pts: 6, last: m2 }, { updateTime: wp.j.updateTime })])), false);
+  await must('ad değiştirme', await commit(A, [W('players/' + A.uid, { n: 'Yeni Ad', av: 'f' }, { exists: true }, ['n', 'av'])]), true);
+  await must('başkasının kaydını silme', await commit(B, [{ delete: `projects/${FBH.pid}/databases/(default)/documents/players/${A.uid}` }]), false);
+  await must('kendi kaydını silme', await commit(A, [{ delete: `projects/${FBH.pid}/databases/(default)/documents/players/${A.uid}` }]), true);
+});
+
+test('online seri sıralamaya işlenir, Dünya/Haftalık listesinde görünür, Verilerimi Sil kaydı siler', async () => {
+  await startEmu();
+  const { A, B, act, pas } = await pair(true);
+  const uids = await Promise.all([A, B].map(p => ev(p, 'fbU&&fbU.uid')));
+  if (!uids[0] || !uids[1]) throw new Error('giriş yapılmadı');
+  const mids = await Promise.all([A, B].map(p => ev(p, 'ser.mid'))); if (!mids[0] || mids[0] !== mids[1]) throw new Error('maç kimliği: ' + mids);
+  const loserIdx = await ev(act, 'netMe');
+  for (let g = 1; g <= 2; g++) {
+    const who = (await ev(A, 'cur===netMe')) ? A : B;
+    await ev(who, `gameOver('fall')`);
+    await until(A, `screen==='result'`, 15000); await until(B, `screen==='result'`, 15000);
+    if (g === 1) { await pas.click('#b-again'); await until(A, `screen==='game'&&ser.g===2`, 15000); await until(B, `screen==='game'&&ser.g===2`, 15000); }
+  }
+  const win = (await ev(A, 'netMe')) === loserIdx ? B : A;
+  const viewer = await fbUser(), wuid = await ev(win, 'fbU.uid');
+  for (let i = 0; ; i++) {
+    const r = await fsCall(viewer, '/players/' + wuid); if (r.ok && r.j.fields.pts.integerValue === '3') break;
+    if (i > 40) throw new Error('puan işlenmedi: ' + JSON.stringify(await Promise.all([A, B].map(p => ev(p, 'JSON.stringify(store.get("fbq"))')))));
+    await win.waitForTimeout(500);
+  }
+  await ev(win, `show('scores')`); await win.click('#sc-tab button[data-t="a"]');
+  await until(win, `document.querySelector('#sc-list li.me')&&/3$/.test(document.querySelector('#sc-list li.me').textContent)`, 10000);
+  await win.click('#sc-tab button[data-t="w"]');
+  await until(win, `document.querySelector('#sc-list li.me')&&/3$/.test(document.querySelector('#sc-list li.me').textContent)`, 10000);
+  const lose = win === A ? B : A;
+  await ev(lose, `show('scores')`); await lose.click('#sc-tab button[data-t="a"]');
+  await until(lose, `document.querySelectorAll('#sc-list li:not(.empty)').length===1&&!document.querySelector('#sc-list li.me')`, 10000);
+  if ((await ev(lose, 'store.get("fbq",[]).length')) !== 0) throw new Error('kaybedenin bildirimi bekliyor');
+  // delete my data: the ranking entry goes
+  const uid = await ev(win, 'fbU.uid');
+  await ev(win, `show('settings')`); await win.click('#t-wipe'); await win.click('#t-wipe');
+  for (let i = 0; i < 30; i++) { if ((await fsCall(viewer, '/players/' + uid)).status === 404) break; await win.waitForTimeout(500); if (i === 29) throw new Error('kayıt silinmedi'); }
+  for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
 // ---------- runner ----------
 (async () => {
   const filter = process.argv[2] || '';
@@ -566,6 +659,6 @@ test('online: oda kodu ile bağlanma, yanlış kod', async () => {
     for (const c of browser.contexts()) await c.close().catch(() => {});
   }
   console.log(`\n${n - fail}/${n} test geçti`);
-  await browser.close(); web.close();
+  await browser.close(); web.close(); stopEmu();
   process.exit(fail ? 1 : 0);
 })();

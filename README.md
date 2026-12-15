@@ -19,5 +19,10 @@ Testler: `cd tests && npm ci && npx playwright install chromium && node e2e.cjs`
 - Online oyun eşler arası (WebRTC, PeerJS) çalışır; kendi sunucusu yoktur, eşleştirme için PeerJS'in ücretsiz genel sunucusu kullanılır. Sırası gelen oyuncunun telefonu fiziği hesaplar, diğer telefon izler. Gelen her mesaj denetlenir (bozuk veri, sırası olmayan hamle, tekrar gönderilen tur yok sayılır); 20 sn ses gelmeyen rakip ayrılmış sayılır.
 - Ayarlar → Çekilen Blok: "Üste Ekle" ya da "Kutuya At" (blok masadaki kutuya atılır, kule uzamaz).
 - Diller: Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Arapça (sağdan sola). İlk açılışta telefonun dili seçilir (yoksa İngilizce); Ayarlar → Dil ile değişir. Çeviriler `index.html` içindeki `TX` tablosundadır.
-- Ayarlar → Gizlilik → Verilerimi Sil: cihazdaki tüm kayıtları siler.
+- Ayarlar → Gizlilik → Verilerimi Sil: cihazdaki tüm kayıtları ve online sıralamadaki kaydı siler.
 - Ad girilmezse oyuncu "MisafirNNNN" olarak görünür. Avatar: hazır erkek/kadın avatar ya da kendi fotoğrafın.
+
+Online sıralama (Firebase, proje `kulego-81126`): online seri galibiyeti 3 puan; Skorlar → Haftalık / Dünya.
+- Firebase konsolunda: Authentication → Sign-in method → **Anonymous** açık; Firestore Database (europe-west3) oluşturulmuş olmalı.
+- Güvenlik kuralları `firestore.rules` dosyasındadır: Firestore Database → Rules sekmesine yapıştırıp **Publish**. Kurallar, iki oyuncu aynı kazananı bildirmeden puan verilmesine izin vermez.
+- Testler gerçek projeye dokunmaz; `tests/` içindeki Firebase emülatörüyle çalışır (Java 21 gerekir).
