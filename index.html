@@ -636,7 +636,12 @@ function botStep(dt){const B=bot;
  if(B.wait>0){B.wait-=dt;if(B.wait<=0)B.wait=-1;return}
  if(!drag){const lim=lockedFrom(),c=blocks.filter(b=>!b.out&&b.level<lim&&!B.tried.has(b));if(!c.length){B.tried.clear();B.wait=.4;return}
   // loose blocks first (tight ones drag the tower), the middle of a row last
-  const loose=c.filter(b=>b.slip<.15),pool=loose.length?loose:c;pool.sort((a,b)=>(a.slot===1)-(b.slot===1)||a.slip-b.slip);
+  // a safe pull leaves a stable row: from 3 blocks any one, from 2 (middle and a side) only the side one
+  // the middle block of a row sits on the tower's axis (odd rows run along z, so their offset is along x)
+  let ax0=0,az0=0,k0=0;for(const l of levels.slice(0,3))for(const x of l){const p=pos(x);ax0+=p.x;az0+=p.z;k0++}ax0/=k0||1;az0/=k0||1;
+  const mid=b=>{const p=pos(b);return Math.abs(b.level%2?p.x-ax0:p.z-az0)<W/2};
+  const safe=b=>{const row=levels[b.level].filter(x=>!x.out);if(row.length===3)return true;return row.length===2&&!mid(b)&&row.some(mid)};
+  const ok=c.filter(safe),c2=ok.length?ok:c,loose=c2.filter(b=>b.slip<.15),pool=loose.length?loose:c2;pool.sort((a,b)=>mid(a)-mid(b)||a.slip-b.slip);
   const b=pool[Math.floor(Math.random()*Math.min(4,pool.length))];
   const t=b.body.translation(),r=b.body.rotation(),ax=V(1,0,0).applyQuaternion(tq.set(r.x,r.y,r.z,r.w));ax.y=0;ax.normalize();
   drag={b,id:-1,start:V(t.x,t.y,t.z),ax,dir:null,len:0,x0:0,y0:0,target:0,armed:true,t0:performance.now(),sg:1,bot:Math.random()<.5?-1:1};
