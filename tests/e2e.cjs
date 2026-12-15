@@ -335,7 +335,7 @@ test('ayarlar kaydedilir ve yeniden açılışta korunur', async () => {
 
 test('bozuk kayıtlar oyunu çökertmez', async () => {
   const p = await open({ storage: { bk_set: '{bozuk', bk_scores: '{"orta":[{"s":"x"},null,5]}', bk_opp: '"metin"' } });
-  await ev(p, `show('scores')`); await p.click('#sc-tab [data-t=f]');
+  await ev(p, `show('scores')`); await ev(p, `openStats('',null)`); await until(p, `/Rakiplerim/.test($('#st-riv').textContent)`);
   await startSingle(p);
   if (p.errors.length) throw new Error(p.errors.join('; '));
   const n = await ev(p, 'myName()'); if (!/^Misafir\d{4}$/.test(n)) throw new Error('ad: ' + n);
