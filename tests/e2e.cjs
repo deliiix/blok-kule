@@ -742,7 +742,8 @@ test('online seri sıralamaya işlenir (blok + 10), Ülke/Dünya listesinde ve i
 
 test('online seriyi yarıda bırakan: rakip kazanır, yarıda bırakma raporu sıraya girer', async () => {
   await startEmu();
-  const { A, B } = await pair(true);
+  // the player whose turn it is quits; the other one waits (their own clock is not running)
+  const { act: B, pas: A } = await pair(true);
   const mid = await ev(A, 'ser.mid'), ua = await ev(A, 'fbU.uid'), ub = await ev(B, 'fbU.uid');
   // both phones marked that they joined the series
   await until(A, `(async()=>!!(await fsGet('matches/${mid}/j/${ua}'))&&!!(await fsGet('matches/${mid}/j/${ub}')))().catch(()=>false)`, 15000, 500);
