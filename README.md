@@ -22,13 +22,22 @@ Testler: `cd tests && npm ci && npx playwright install chromium && node e2e.cjs`
 - Ayarlar → Gizlilik → Verilerimi Sil: cihazdaki tüm kayıtları ve online sıralamadaki kaydı siler.
 - Ad girilmezse oyuncu "MisafirNNNN" olarak görünür. Avatar: hazır erkek/kadın avatar ya da kendi fotoğrafın.
 
-Online sıralama (Firebase, proje `kulego-81126`): online seri galibiyeti 3 puan; Skorlar → Haftalık / Dünya.
+Online sıralama (Firebase, proje `kulego-81126`): Skorlar → Rekor / Ülke / Dünya (Haftalık ya da Genel) / Turnuva.
+- Seri galibiyeti: kazananın seride çektiği blok sayısı + 10 puan. Kaybedenden puan düşmez. İki oyuncu aynı gün birbirinden en fazla 3 kez puan alır (sonraki seriler istatistiğe yine yazılır).
+- Seriyi yarıda bırakan (oyundan çıkan) kaybeder; rakibi 30 dakika sonra puanını alır.
+- Rakip 18 sn içinde bulunamazsa oyuncu **Bot** ile oynar; Bot maçları puan ve istatistik vermez.
+- Satıra dokununca oyuncunun istatistiği açılır: Dünya / Haftalık / Turnuva puanı, kazandığı, kaybettiği ve yarıda bıraktığı seriler. Sağ üstteki düğme kendi istatistiğini ve rakip listeni açar.
+- Ülke: telefonun bölgesinden gelir, Ayarlar → Ülke ile değişir.
 - Firebase konsolunda: Authentication → Sign-in method → **Anonymous** açık; Firestore Database (europe-west3) oluşturulmuş olmalı.
-- Güvenlik kuralları `firestore.rules` dosyasındadır: Firestore Database → Rules sekmesine yapıştırıp **Publish**. Kurallar, iki oyuncu aynı kazananı bildirmeden puan verilmesine izin vermez.
+- Güvenlik kuralları `firestore.rules` dosyasındadır: Firestore Database → Rules sekmesine yapıştırıp **Publish**. Kurallar, iki oyuncunun bildirimleri uyuşmadan (ya da rakip seriyi bırakmadan) puan verilmesine izin vermez.
+- Ülke sıralaması için iki birleşik dizin gerekir (Firestore Database → Indexes → Composite → Create index):
+  1. Collection ID `players`, kapsam Collection: `cc` Ascending, `pts` Descending.
+  2. Collection ID `p`, kapsam Collection: `cc` Ascending, `pts` Descending.
 - Testler gerçek projeye dokunmaz; `tests/` içindeki Firebase emülatörüyle çalışır (Java 21 gerekir).
 
 Haftalık turnuva (menü → Turnuva): eleme usulü, en fazla 64 oyuncu.
 - Kayıt hafta boyunca açık, Cumartesi 20:00'de (Türkiye saati) başlar; her tur 20 dk, 3 maçta 2 kazanan seri.
 - Eşleşme ağacı kayıt listesinden her telefonda aynı şekilde çıkar; oyuncu sayısı tutmazsa bazıları turu bay geçer.
 - İki oyuncu da sonucu bildirir: aynı bildirim kazananı belirler; tur sonunda tek bildirim varsa (rakip gelmedi ya da çıktı) bildiren geçer; ikisi de kendini kazanan bildirirse ikisi de elenir.
+- Turnuva puanı: kazanılan her tur 10 × tur numarası (1. tur 10, 2. tur 20…); bay geçişler puan vermez. Skorlar → Turnuva tablosunda görünür.
 - Zamanlama `firestore.rules` (tOff/tRound/tGrace) ve `index.html` (TOUR) içinde aynı olmalıdır.

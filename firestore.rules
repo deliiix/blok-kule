@@ -1,7 +1,7 @@
 rules_version = '2';
 // Kulego online ranking. Paste into Firebase console → Firestore Database → Rules → Publish.
-// A series win is worth 3 points, and it counts only when BOTH players reported the same winner:
-// the winner's points, the weekly table and the "claimed" mark on the match must change in one batch.
+// A series win pays the winner's blocks + 10 and counts only when both players reported the same result
+// (or the loser quit): the winner's points, the weekly table and the "claimed" mark change in one batch.
 service cloud.firestore {
   match /databases/{db}/documents {
     function signed() { return request.auth != null; }
@@ -12,33 +12,50 @@ service cloud.firestore {
     // true only in the batch that marks this match as claimed (each match pays out once)
     function claimNow(id) { return id is string && id.matches('^[A-Za-z0-9]{20}$') && exists(mt(id))
       && get(mt(id)).data.c == false && getAfter(mt(id)).data.c == true; }
-    function prof(d) { return d.n is string && d.n.size() > 0 && d.n.size() <= 16 && d.av in ['m', 'f']; }
     function same(k) { return request.resource.data[k] == resource.data[k]; }
+
+    function prof(d) { return d.n is string && d.n.size() > 0 && d.n.size() <= 16 && d.av in ['m', 'f']; }
+    function ccOk(d) { return d.cc is string && d.cc.matches('^([A-Z]{2})?$'); }
+    // a claimed match that pays points to me, claimed in this very batch
+    function paid(id) { return claimNow(id) && getAfter(mt(id)).data.win == me() && getAfter(mt(id)).data.pts > 0; }
+    function pts(id) { return getAfter(mt(id)).data.pts; }
 
     match /players/{uid} {
       allow read: if signed();
-      allow create: if signed() && uid == me() && prof(request.resource.data)
-        && request.resource.data.keys().hasOnly(['n', 'av', 'pts', 'w', 'last'])
-        && request.resource.data.pts == 3 && request.resource.data.w == 1 && claimNow(request.resource.data.last);
-      allow update: if signed() && uid == me() && prof(request.resource.data)
-        && request.resource.data.keys().hasOnly(['n', 'av', 'pts', 'w', 'last'])
-        && ((same('pts') && same('w') && same('last'))
-          || (request.resource.data.pts == resource.data.pts + 3 && request.resource.data.w == resource.data.w + 1
-              && request.resource.data.last != resource.data.last && claimNow(request.resource.data.last)));
+      allow create: if signed() && uid == me() && prof(request.resource.data) && ccOk(request.resource.data)
+        && request.resource.data.keys().hasOnly(['n', 'av', 'cc', 'pts', 'last'])
+        && paid(request.resource.data.last) && request.resource.data.pts == pts(request.resource.data.last);
+      allow update: if signed() && uid == me() && prof(request.resource.data) && ccOk(request.resource.data)
+        && request.resource.data.keys().hasOnly(['n', 'av', 'cc', 'pts', 'last'])
+        && ((same('pts') && same('last'))
+          || (request.resource.data.last != resource.data.last && paid(request.resource.data.last)
+              && request.resource.data.pts == resource.data.pts + pts(request.resource.data.last)));
       allow delete: if signed() && uid == me();
     }
 
     match /weeks/{w}/p/{uid} {
       allow read: if signed();
-      allow create: if signed() && uid == me() && w == wk() && prof(request.resource.data)
-        && request.resource.data.keys().hasOnly(['n', 'av', 'pts', 'last'])
-        && request.resource.data.pts == 3 && claimNow(request.resource.data.last);
-      allow update: if signed() && uid == me() && w == wk() && prof(request.resource.data)
-        && request.resource.data.keys().hasOnly(['n', 'av', 'pts', 'last'])
+      allow create: if signed() && uid == me() && w == wk() && prof(request.resource.data) && ccOk(request.resource.data)
+        && request.resource.data.keys().hasOnly(['n', 'av', 'cc', 'pts', 'last'])
+        && paid(request.resource.data.last) && request.resource.data.pts == pts(request.resource.data.last);
+      allow update: if signed() && uid == me() && w == wk() && prof(request.resource.data) && ccOk(request.resource.data)
+        && request.resource.data.keys().hasOnly(['n', 'av', 'cc', 'pts', 'last'])
         && ((same('pts') && same('last'))
-          || (request.resource.data.pts == resource.data.pts + 3
-              && request.resource.data.last != resource.data.last && claimNow(request.resource.data.last)));
+          || (request.resource.data.last != resource.data.last && paid(request.resource.data.last)
+              && request.resource.data.pts == resource.data.pts + pts(request.resource.data.last)));
       allow delete: if signed() && uid == me();
+    }
+
+    // at most 3 paying series a day (Turkey time) between the same two players: id = smallerUid_biggerUid_day
+    function day() { return string(int((request.time.toMillis() + 10800000) / 86400000)); }
+    function pairId(a, b) { return (a < b ? a + '_' + b : b + '_' + a) + '_' + day(); }
+    function pairOk(p, m) { return claimNow(m) && getAfter(mt(m)).data.win == me() && getAfter(mt(m)).data.pts > 0
+      && p == pairId(get(mt(m)).data.a, get(mt(m)).data.b) && request.resource.data.keys().hasOnly(['n', 'm']); }
+    match /pairs/{p} {
+      allow read: if signed();
+      allow create: if signed() && pairOk(p, request.resource.data.m) && request.resource.data.n == 1;
+      allow update: if signed() && pairOk(p, request.resource.data.m) && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.n <= 3;
     }
 
     // ---- weekly knockout tournament ----
@@ -58,39 +75,99 @@ service cloud.firestore {
         && request.resource.data.t == request.time;
       allow delete: if signed() && uid == me() && now() < tS(w);
     }
-    // each player's report of their own match: id = round-match-uid, written once, only during that round
+    // each player's report of their own match: id = round-uid, field j = the match in that round;
+    // written once, only during that round
     match /tours/{w}/r/{id} {
       allow read: if signed();
-      allow create: if signed() && w.matches('^[0-9]{1,6}$') && id.matches('^[0-9]-[0-9]{1,2}-[A-Za-z0-9]{6,128}$')
-        && id.split('-')[2] == me() && exists(/databases/$(db)/documents/tours/$(w)/e/$(me()))
-        && request.resource.data.keys().hasOnly(['win']) && request.resource.data.win is string
-        && request.resource.data.win.size() <= 128
+      allow create: if signed() && w.matches('^[0-9]{1,6}$') && id.matches('^[0-9]-[A-Za-z0-9]{6,128}$')
+        && id.split('-')[1] == me() && exists(/databases/$(db)/documents/tours/$(w)/e/$(me()))
+        && request.resource.data.keys().hasOnly(['win', 'j']) && request.resource.data.win is string
+        && request.resource.data.win.size() <= 128 && request.resource.data.j is int
+        && request.resource.data.j >= 0 && request.resource.data.j < 32
         && now() >= tS(w) + int(id.split('-')[0]) * tRound()
         && now() < tS(w) + (int(id.split('-')[0]) + 1) * tRound() + tGrace();
     }
+    // tournament points: every round won pays 10 x (round + 1). s/{uid} = the last round I was paid for.
+    function tr(w, k, u) { return /databases/$(db)/documents/tours/$(w)/r/$(string(k) + '-' + u); }
+    function tWon(w, k, j, o) { return exists(tr(w, k, me())) && get(tr(w, k, me())).data.win == me() && get(tr(w, k, me())).data.j == j
+      && o != me() && exists(/databases/$(db)/documents/tours/$(w)/e/$(o))
+      // the opponent agrees, or did not show up although they won the match before mine
+      && ((exists(tr(w, k, o)) && get(tr(w, k, o)).data.win == me() && get(tr(w, k, o)).data.j == j)
+        || (!exists(tr(w, k, o)) && k >= 1 && now() >= tS(w) + (k + 1) * tRound() + tGrace()
+            && exists(tr(w, k - 1, o)) && get(tr(w, k - 1, o)).data.win == o && int(get(tr(w, k - 1, o)).data.j / 2) == j))
+      // and I came from the match before mine (or had no match then: a bye)
+      && (k == 0 || !exists(tr(w, k - 1, me()))
+        || (get(tr(w, k - 1, me())).data.win == me() && int(get(tr(w, k - 1, me())).data.j / 2) == j)); }
+    function tsOk(w, uid) { return uid == me() && w.matches('^[0-9]{1,6}$') && request.resource.data.keys().hasOnly(['k', 'j', 'o'])
+      && request.resource.data.k is int && request.resource.data.k >= 0 && request.resource.data.k < 6
+      && request.resource.data.j is int && request.resource.data.o is string
+      && tWon(w, request.resource.data.k, request.resource.data.j, request.resource.data.o)
+      && getAfter(/databases/$(db)/documents/tp/$(me())).data.tl == w + '-' + string(request.resource.data.k); }
+    match /tours/{w}/s/{uid} {
+      allow read: if signed();
+      allow create: if signed() && tsOk(w, uid);
+      allow update: if signed() && tsOk(w, uid) && request.resource.data.k > resource.data.k;
+    }
+    // the tournament table: tl = "week-round" of the last paid round
+    function tpPaid(d) { return d.tl is string && d.tl.matches('^[0-9]{1,6}-[0-5]$')
+      && getAfter(/databases/$(db)/documents/tours/$(d.tl.split('-')[0])/s/$(me())).data.k == int(d.tl.split('-')[1])
+      && (!exists(/databases/$(db)/documents/tours/$(d.tl.split('-')[0])/s/$(me()))
+        || get(/databases/$(db)/documents/tours/$(d.tl.split('-')[0])/s/$(me())).data.k < int(d.tl.split('-')[1])); }
+    match /tp/{uid} {
+      allow read: if signed();
+      allow create: if signed() && uid == me() && prof(request.resource.data) && ccOk(request.resource.data)
+        && request.resource.data.keys().hasOnly(['n', 'av', 'cc', 'tp', 'tl']) && tpPaid(request.resource.data)
+        && request.resource.data.tp == 10 * (int(request.resource.data.tl.split('-')[1]) + 1);
+      allow update: if signed() && uid == me() && prof(request.resource.data) && ccOk(request.resource.data)
+        && request.resource.data.keys().hasOnly(['n', 'av', 'cc', 'tp', 'tl'])
+        && ((same('tp') && same('tl'))
+          || (request.resource.data.tl != resource.data.tl && tpPaid(request.resource.data)
+              && request.resource.data.tp == resource.data.tp + 10 * (int(request.resource.data.tl.split('-')[1]) + 1)));
+      allow delete: if signed() && uid == me();
+    }
 
+    // ---- online series ----
+    // The host opens the match when a series starts (t = server time); both players then mark that they joined (j).
+    // The winner claims it once: both reports name them (and agree on the blocks), or the loser quit the series:
+    // only the winner reported, the loser joined, and 30 minutes have passed. The claim pays the winner's
+    // blocks + 10, unless the two already had 3 paying series that day (then 0: it still counts in the stats).
+    function rp(id, u) { return /databases/$(db)/documents/matches/$(id)/r/$(u); }
+    function foe(m) { return m.a == me() ? m.b : m.a; }
+    function agreed(id, m, q) { return exists(rp(id, foe(m))) && get(rp(id, foe(m))).data.win == me()
+      && get(rp(id, foe(m))).data.k == get(rp(id, me())).data.k && get(rp(id, foe(m))).data.q == q && get(rp(id, me())).data.q == q; }
+    function quit(id, m, q) { return !exists(rp(id, foe(m))) && q == foe(m) && get(rp(id, me())).data.q == q
+      && get(rp(id, me())).data.k <= 30 && m.t is timestamp && request.time > m.t + duration.value(30, 'm')
+      && exists(/databases/$(db)/documents/matches/$(id)/j/$(foe(m))); }
     match /matches/{id} {
-      allow read: if signed() && me() in [resource.data.a, resource.data.b];
-      // the room host opens the match when a series starts
+      allow read: if signed() && (resource.data.c == true || me() in [resource.data.a, resource.data.b]);
       allow create: if signed() && id.matches('^[A-Za-z0-9]{20}$')
-        && request.resource.data.keys().hasOnly(['a', 'b', 'c'])
+        && request.resource.data.keys().hasOnly(['a', 'b', 'c', 't'])
         && request.resource.data.a == me() && request.resource.data.b is string
-        && request.resource.data.b != me() && request.resource.data.c == false;
-      // the winner claims it: both reports must name them, and their points must move in the same batch
-      allow update: if signed() && resource.data.c == false && request.resource.data.c == true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['c'])
-        && me() in [resource.data.a, resource.data.b]
-        && get(/databases/$(db)/documents/matches/$(id)/r/$(resource.data.a)).data.win == me()
-        && get(/databases/$(db)/documents/matches/$(id)/r/$(resource.data.b)).data.win == me()
-        && getAfter(/databases/$(db)/documents/players/$(me())).data.last == id
-        && getAfter(/databases/$(db)/documents/weeks/$(wk())/p/$(me())).data.last == id;
+        && request.resource.data.b != me() && request.resource.data.c == false && request.resource.data.t == request.time;
+      allow update: if signed() && resource.data.c == false && me() in [resource.data.a, resource.data.b]
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['c', 'win', 'lose', 'pts', 'q'])
+        && request.resource.data.c == true && request.resource.data.win == me() && request.resource.data.lose == foe(resource.data)
+        && exists(rp(id, me())) && get(rp(id, me())).data.win == me()
+        && (agreed(id, resource.data, request.resource.data.q) || quit(id, resource.data, request.resource.data.q))
+        && (request.resource.data.pts == 0
+          || (request.resource.data.pts == get(rp(id, me())).data.k + 10
+              && getAfter(/databases/$(db)/documents/pairs/$(pairId(resource.data.a, resource.data.b))).data.m == id
+              && getAfter(/databases/$(db)/documents/players/$(me())).data.last == id
+              && getAfter(/databases/$(db)/documents/weeks/$(wk())/p/$(me())).data.last == id));
 
-      // each player's own report of who won; written once, never changed
+      // each player's own report: who won, the winner's blocks in the series (k) and who quit (q, '' if nobody)
       match /r/{uid} {
         allow read: if signed() && me() in [get(mt(id)).data.a, get(mt(id)).data.b];
         allow create: if signed() && uid == me() && me() in [get(mt(id)).data.a, get(mt(id)).data.b]
-          && request.resource.data.keys().hasOnly(['win'])
-          && request.resource.data.win in [get(mt(id)).data.a, get(mt(id)).data.b];
+          && request.resource.data.keys().hasOnly(['win', 'k', 'q'])
+          && request.resource.data.win in [get(mt(id)).data.a, get(mt(id)).data.b]
+          && request.resource.data.k is int && request.resource.data.k >= 0 && request.resource.data.k <= 90
+          && request.resource.data.q in ['', get(mt(id)).data.a, get(mt(id)).data.b] && request.resource.data.q != request.resource.data.win;
+      }
+      match /j/{uid} {
+        allow read: if signed() && me() in [get(mt(id)).data.a, get(mt(id)).data.b];
+        allow create: if signed() && uid == me() && me() in [get(mt(id)).data.a, get(mt(id)).data.b]
+          && request.resource.data.keys().size() == 0;
       }
     }
   }

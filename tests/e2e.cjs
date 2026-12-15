@@ -57,6 +57,7 @@ const URL0 = `http://127.0.0.1:${WEB_PORT}/index.html`;
 async function open(opt = {}) {
   const ctx = await browser.newContext({ locale: opt.locale || 'tr-TR', viewport: opt.viewport || { width: 375, height: 740 }, hasTouch: !!opt.touch });
   if (opt.fb) await ctx.addInitScript(`window.__FBH=${JSON.stringify({ ...FBH, ...(opt.tour ? { tour: opt.tour } : {}) })}`);
+  if (opt.init) await ctx.addInitScript(opt.init);
   if (opt.peer) await ctx.addInitScript(`window.__PEER={host:'127.0.0.1',port:${PEER_PORT},path:'/',secure:false,debug:0}`);
   const page = await ctx.newPage();
   page.errors = []; page.external = [];
@@ -437,8 +438,8 @@ for (const vp of [[320, 568], [360, 800], [412, 915], [768, 1024]]) {
   test(`ekran ${vp[0]}x${vp[1]}: hiçbir ekranda taşma yok`, async () => {
     const p = await open({ viewport: { width: vp[0], height: vp[1] } });
     const bad = [];
-    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pause', 'result', 'tour']) {
-      await ev(p, `netStop();show('${id}')`); if (id === 'online') await ev(p, 'netStop()');
+    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pause', 'result', 'tour', 'stats']) {
+      await ev(p, id === 'stats' ? `openStats('',null)` : `netStop();show('${id}')`); if (id === 'online') await ev(p, 'netStop()');
       const o = await p.evaluate(w => [...document.querySelectorAll('.scr.on *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > w + 1).length, vp[0]);
       if (o) bad.push(id);
     }
@@ -552,6 +553,35 @@ test('online: sırası gelen oyuncu oynamazsa süre kuralı işler', async () =>
   await A.context().close(); await B.context().close();
 });
 
+test('rakip bulunamazsa Bot ile oynanır: Bot blok çeker, seri sürer, puan ve rapor yok', async () => {
+  const p = await open({ fb: true, init: 'window.__BOT_WAIT=1500' });   // (no peer server here: the search can't find anyone)
+  await ev(p, `show('online')`);
+  await until(p, `mode==='bot'&&screen==='game'`, 15000);
+  const info = await ev(p, `({n:P[1].n,ts:turnSec,hint:$('#hintt').textContent,cur})`);
+  if (info.n !== 'Bot' || info.ts !== 15) throw new Error('bot maçı: ' + JSON.stringify(info));
+  for (let turn = 0; turn < 2; turn++) {
+    if (await ev(p, 'cur') === 0) {
+      // the player's own turn: touching is allowed
+      const r = await pullWithPointer(p, false); if (!r) throw new Error('oyuncu blok çekemedi');
+      await placeWithPointer(p);
+    }
+    await until(p, `cur===1||state==='over'`, 15000);
+    if (await st(p) === 'over') throw new Error('kule erken yıkıldı');
+    // the bot's turn: the hint says so and the player can't grab a block
+    if (!/Bot/.test(await p.textContent('#hintt'))) throw new Error('bot sırası yazmıyor');
+    await ev(p, `(()=>{const b=levels[3][1],s=scr(pos(b));canvas.dispatchEvent(new PointerEvent('pointerdown',{pointerId:9,clientX:s.x,clientY:s.y,bubbles:true}));canvas.dispatchEvent(new PointerEvent('pointerup',{pointerId:9,clientX:s.x,clientY:s.y,bubbles:true}))})()`);
+    const sc0 = await ev(p, 'scores[1]'), tb = Date.now();
+    await until(p, `(cur===0&&state==='play'&&scores[1]===${sc0 + 1})||state==='over'`, 30000);
+    if (await st(p) === 'over') throw new Error('bot oynarken kule yıkıldı');
+  }
+  // the player loses this game: the series goes on, the bot starts the next one (loser starts: here the player)
+  await ev(p, `gameOver('fall')`); await until(p, `screen==='result'`, 8000);
+  const res = await ev(p, `({t:$('#rt').textContent,v:$('#rv').textContent,a:$('#b-again').textContent,q:store.get('fbq',[]).length})`);
+  if (!/Kaybettin/.test(res.t) || res.v !== '0 – 1' || !/Sonraki/.test(res.a) || res.q) throw new Error('sonuç: ' + JSON.stringify(res));
+  await p.click('#b-again'); await until(p, `screen==='game'&&mode==='bot'&&ser.g===2&&cur===0`, 8000);
+  if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
 test('online: oda kodu ile bağlanma, yanlış kod', async () => {
   await startPeer();
   const A = await open({ peer: true }), B = await open({ peer: true });
@@ -575,40 +605,96 @@ const W = (p, o, pre, mask) => ({ update: { name: `projects/${FBH.pid}/databases
 const commit = (u, w) => fsCall(u, ':commit', 'POST', { writes: w });
 const wkId = (ms = Date.now()) => String(Math.floor((ms + 10800000 - 345600000) / 604800000));
 const rid = () => Array.from({ length: 20 }, () => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[Math.floor(Math.random() * 62)]).join('');
-const claim = (u, mid, pts = 3, w = 1, wk = wkId(), pre = { exists: false }) => commit(u, [W('matches/' + mid, { c: true }, { exists: true }, ['c']),
-  W('players/' + u.uid, { n: 'A', av: 'm', pts, w, last: mid }, pre), W(`weeks/${wk}/p/${u.uid}`, { n: 'A', av: 'm', pts, last: mid }, pre)]);
+const dayId = (ms = Date.now()) => String(Math.floor((ms + 10800000) / 86400000));
+const pairOf = (a, b) => (a < b ? a + '_' + b : b + '_' + a) + '_' + dayId();
+const mkMatch = (u, mid, b) => commit(u, [{ ...W('matches/' + mid, { a: u.uid, b, c: false }, { exists: false }), updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] }]);
+const joined = (u, mid) => commit(u, [W(`matches/${mid}/j/${u.uid}`, {}, { exists: false })]);
+const report = (u, mid, win, k = 0, q = '') => commit(u, [W(`matches/${mid}/r/${u.uid}`, { win, k, q }, { exists: false })]);
+const getDoc = async (u, p) => { const r = await fsCall(u, '/' + p); return r.ok ? r.j : null; };
+const num = (d, k) => d ? +d.fields[k].integerValue : 0;
+// the winner's claim batch, built from the current docs (like the app does)
+async function claim(u, mid, o = {}) {
+  const m = await getDoc(u, 'matches/' + mid), a = m.fields.a.stringValue, b = m.fields.b.stringValue, lose = a === u.uid ? b : a;
+  const pid = pairOf(a, b), wk = o.wk || wkId();
+  const [pr, pl, wp] = await Promise.all([getDoc(u, 'pairs/' + pid), getDoc(u, 'players/' + u.uid), getDoc(u, `weeks/${wk}/p/${u.uid}`)]);
+  const pts = o.pts != null ? o.pts : (num(pr, 'n') >= 3 ? 0 : (o.k || 0) + 10), prof = { n: 'A', av: 'm', cc: o.cc || 'TR' };
+  const w = [W('matches/' + mid, { c: true, win: u.uid, lose, pts, q: o.q || '' }, { exists: true }, ['c', 'win', 'lose', 'pts', 'q'])];
+  if (pts > 0 && !o.noPay) w.push(W('pairs/' + pid, { n: num(pr, 'n') + 1, m: mid }, pr ? { updateTime: pr.updateTime } : { exists: false }),
+    W('players/' + u.uid, { ...prof, pts: num(pl, 'pts') + (o.extra || 0) + pts, last: mid }, pl ? { updateTime: pl.updateTime } : { exists: false }),
+    W(`weeks/${wk}/p/${u.uid}`, { ...prof, pts: num(wp, 'pts') + pts, last: mid }, wp ? { updateTime: wp.updateTime } : { exists: false }));
+  return commit(u, w);
+}
+async function rankRules(quitSec) {
+  let txt = fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8');
+  if (quitSec) txt = txt.replace("duration.value(30, 'm')", `duration.value(${quitSec}, 's')`);
+  const r = await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${FBH.pid}:securityRules`, { method: 'PUT', body: JSON.stringify({ rules: { files: [{ content: txt }] } }) });
+  if (!r.ok) throw new Error('kurallar yüklenmedi: ' + await r.text());
+}
+const mustF = async (what, r, ok) => { if (!!r.ok !== ok) throw new Error(`${what}: ${ok ? 'reddedildi' : 'kabul edildi'} (${r.status} ${JSON.stringify(r.j).slice(0, 300)})`); };
+const aggCount = (u, filters) => fsCall(u, ':runAggregationQuery', 'POST', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'matches' }],
+  where: { compositeFilter: { op: 'AND', filters: filters.map(([f, v]) => ({ fieldFilter: { field: { fieldPath: f }, op: 'EQUAL', value: typeof v === 'boolean' ? { booleanValue: v } : { stringValue: v } } })) } } },
+  aggregations: [{ alias: 'n', count: {} }] } }).then(r => r.ok ? +r.j[0].result.aggregateFields.n.integerValue : -1);
 
-test('sıralama kuralları: puan sadece iki oyuncu da aynı kazananı bildirince verilir', async () => {
-  await startEmu();
-  const A = await fbUser(), B = await fbUser(), C = await fbUser();
-  const must = async (what, r, ok) => { if (!!r.ok !== ok) throw new Error(`${what}: ${ok ? 'reddedildi' : 'kabul edildi'} (${r.status} ${JSON.stringify(r.j).slice(0, 300)})`); };
-  const m1 = rid();
-  await must('maç açma', await commit(A, [W('matches/' + m1, { a: A.uid, b: B.uid, c: false }, { exists: false })]), true);
-  await must('başkası adına maç', await commit(C, [W('matches/' + rid(), { a: A.uid, b: B.uid, c: false })]), false);
-  await must('elle puan yazma', await commit(A, [W('players/' + A.uid, { n: 'A', av: 'm', pts: 99, w: 33, last: '' })]), false);
-  await must('A raporu', await commit(A, [W(`matches/${m1}/r/${A.uid}`, { win: A.uid }, { exists: false })]), true);
-  await must('rakip raporu yokken alma', await claim(A, m1), false);
-  await must('maçta olmayan rapor', await commit(C, [W(`matches/${m1}/r/${C.uid}`, { win: C.uid })]), false);
-  await must('B raporu', await commit(B, [W(`matches/${m1}/r/${B.uid}`, { win: A.uid }, { exists: false })]), true);
-  await must('rapor değiştirme', await commit(B, [W(`matches/${m1}/r/${B.uid}`, { win: B.uid })]), false);
-  await must('kaybedenin alması', await commit(B, [W('matches/' + m1, { c: true }, { exists: true }, ['c']), W('players/' + B.uid, { n: 'B', av: 'f', pts: 3, w: 1, last: m1 }, { exists: false }), W(`weeks/${wkId()}/p/${B.uid}`, { n: 'B', av: 'f', pts: 3, last: m1 }, { exists: false })]), false);
-  await must('6 puan isteme', await claim(A, m1, 6, 2), false);
-  await must('yanlış hafta', await claim(A, m1, 3, 1, wkId(Date.now() - 8 * 864e5)), false);
-  await must('kazananın alması', await claim(A, m1), true);
-  const p = await fsCall(A, '/players/' + A.uid); if (p.j.fields.pts.integerValue !== '3') throw new Error('puan: ' + JSON.stringify(p.j.fields));
-  const pre = { updateTime: p.j.updateTime };
-  await must('aynı maçı ikinci kez alma', await commit(A, [W('players/' + A.uid, { n: 'A', av: 'm', pts: 6, w: 2, last: m1 }, pre)]), false);
-  // a different winner in the two reports pays nobody
-  const m2 = rid(); await commit(A, [W('matches/' + m2, { a: A.uid, b: B.uid, c: false })]);
-  await commit(A, [W(`matches/${m2}/r/${A.uid}`, { win: A.uid })]); await commit(B, [W(`matches/${m2}/r/${B.uid}`, { win: B.uid })]);
-  const wp = await fsCall(A, `/weeks/${wkId()}/p/${A.uid}`);
-  await must('çelişkili raporla alma', await claim(A, m2, 6, 2, wkId(), pre).then(async r => r.ok ? r : commit(A, [W('matches/' + m2, { c: true }, { exists: true }, ['c']), W('players/' + A.uid, { n: 'A', av: 'm', pts: 6, w: 2, last: m2 }, pre), W(`weeks/${wkId()}/p/${A.uid}`, { n: 'A', av: 'm', pts: 6, last: m2 }, { updateTime: wp.j.updateTime })])), false);
-  await must('ad değiştirme', await commit(A, [W('players/' + A.uid, { n: 'Yeni Ad', av: 'f' }, { exists: true }, ['n', 'av'])]), true);
-  await must('başkasının kaydını silme', await commit(B, [{ delete: `projects/${FBH.pid}/databases/(default)/documents/players/${A.uid}` }]), false);
-  await must('kendi kaydını silme', await commit(A, [{ delete: `projects/${FBH.pid}/databases/(default)/documents/players/${A.uid}` }]), true);
+test('sıralama kuralları: blok + 10 puan, iki rapor aynı olmalı, yarıda bırakma, günlük 3 seri sınırı, istatistik', async () => {
+  await startEmu(); await rankRules(4);
+  try {
+    const A = await fbUser(), B = await fbUser(), C = await fbUser(), must = mustF;
+    const m1 = rid();
+    await must('maç açma', await mkMatch(A, m1, B.uid), true);
+    await must('başkası adına maç', await commit(C, [{ ...W('matches/' + rid(), { a: A.uid, b: B.uid, c: false }), updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] }]), false);
+    await must('elle puan yazma', await commit(A, [W('players/' + A.uid, { n: 'A', av: 'm', cc: 'TR', pts: 99, last: '' })]), false);
+    await must('A raporu', await report(A, m1, A.uid, 12), true);
+    await must('rakip raporu yokken alma', await claim(A, m1, { k: 12 }), false);
+    await must('maçta olmayan rapor', await report(C, m1, C.uid), false);
+    await must('91 blok', await report(B, m1, A.uid, 91), false);
+    await must('B raporu, farklı blok', await report(B, m1, A.uid, 11), true);
+    await must('blok sayısı tutmazken alma', await claim(A, m1, { k: 12 }), false);
+    const m2 = rid(); await mkMatch(A, m2, B.uid);
+    await report(A, m2, A.uid, 12); await report(B, m2, A.uid, 12);
+    await must('rapor değiştirme', await commit(B, [W(`matches/${m2}/r/${B.uid}`, { win: B.uid, k: 0, q: '' })]), false);
+    await must('kaybedenin alması', await claim(B, m2, { k: 12 }), false);
+    await must('fazla puan isteme', await claim(A, m2, { k: 12, pts: 40 }), false);
+    await must('puanı tabloya yazmadan alma', await claim(A, m2, { k: 12, noPay: true, pts: 22 }), false);
+    await must('oyuncu kaydına fazladan puan', await claim(A, m2, { k: 12, extra: 5 }), false);
+    await must('yanlış hafta', await claim(A, m2, { k: 12, wk: wkId(Date.now() - 8 * 864e5) }), false);
+    await must('kazananın alması (12 blok + 10)', await claim(A, m2, { k: 12 }), true);
+    const p = await getDoc(A, 'players/' + A.uid); if (num(p, 'pts') !== 22 || p.fields.cc.stringValue !== 'TR') throw new Error('puan: ' + JSON.stringify(p.fields));
+    await must('aynı maçı ikinci kez yazma', await commit(A, [W('players/' + A.uid, { n: 'A', av: 'm', cc: 'TR', pts: 44, last: m2 }, { updateTime: p.updateTime })]), false);
+    await must('ad ve ülke değiştirme', await commit(A, [W('players/' + A.uid, { n: 'Yeni Ad', av: 'f', cc: 'DE', pts: 22, last: m2 }, { updateTime: p.updateTime })]), true);
+    await must('bozuk ülke kodu', await commit(A, [W('players/' + A.uid, { n: 'Yeni Ad', av: 'f', cc: 'xyz', pts: 22, last: m2 })]), false);
+    // a different winner in the two reports pays nobody
+    const m3 = rid(); await mkMatch(A, m3, B.uid); await report(A, m3, A.uid, 5); await report(B, m3, B.uid, 5);
+    await must('çelişkili raporla alma (A)', await claim(A, m3, { k: 5 }), false);
+    await must('çelişkili raporla alma (B)', await claim(B, m3, { k: 5 }), false);
+    // the loser quit: only the winner's report, the loser had joined, after the wait
+    const m4 = rid(); await mkMatch(B, m4, A.uid); await joined(A, m4);
+    await must('yarıda bırakma raporu', await report(B, m4, B.uid, 7, A.uid), true);
+    await must('beklemeden alma', await claim(B, m4, { k: 7, q: A.uid }), false);
+    await new Promise(r => setTimeout(r, 4500));
+    await must('yarıda bırakanı yanlış yazma', await claim(B, m4, { k: 7, q: '' }), false);
+    await must('rakip bıraktı: kazananın alması', await claim(B, m4, { k: 7, q: A.uid }), true);
+    const m5 = rid(); await mkMatch(B, m5, C.uid); await report(B, m5, B.uid, 7, C.uid); await new Promise(r => setTimeout(r, 4500));
+    await must('maça hiç katılmamış rakip', await claim(B, m5, { k: 7, q: C.uid }), false);
+    // the day's cap: A-B already have 2 paying series (m2, m4); the 3rd pays, the 4th pays 0 but still counts
+    for (const k of [3, 4]) {
+      const m = rid(); await mkMatch(A, m, B.uid); await report(A, m, A.uid, k); await report(B, m, A.uid, k);
+      if (k === 4) await must('günlük sınırı aşıp puan isteme', await claim(A, m, { k, pts: 14 }), false);
+      await must('seri ' + k, await claim(A, m, { k }), true);
+    }
+    const pair = await getDoc(A, 'pairs/' + pairOf(A.uid, B.uid)); if (num(pair, 'n') !== 3) throw new Error('çift sayacı: ' + JSON.stringify(pair && pair.fields));
+    if (num(await getDoc(A, 'players/' + A.uid), 'pts') !== 22 + 13) throw new Error('günlük sınır puanı');
+    // statistics: anyone can count anyone's wins, losses and quits
+    const V = await fbUser();
+    const s = { aw: await aggCount(V, [['c', true], ['win', A.uid]]), al: await aggCount(V, [['c', true], ['lose', A.uid], ['q', '']]), aq: await aggCount(V, [['c', true], ['q', A.uid]]),
+      bw: await aggCount(V, [['c', true], ['win', B.uid]]), bl: await aggCount(V, [['c', true], ['lose', B.uid], ['q', '']]) };
+    if (s.aw !== 3 || s.al !== 0 || s.aq !== 1 || s.bw !== 1 || s.bl !== 3) throw new Error('istatistik: ' + JSON.stringify(s));
+    await must('açık maçı okuma (başkası)', await fsCall(V, '/matches/' + m3), false);
+    await must('başkasının kaydını silme', await commit(B, [{ delete: `projects/${FBH.pid}/databases/(default)/documents/players/${A.uid}` }]), false);
+    await must('kendi kaydını silme', await commit(A, [{ delete: `projects/${FBH.pid}/databases/(default)/documents/players/${A.uid}` }]), true);
+  } finally { await rankRules(); }
 });
 
-test('online seri sıralamaya işlenir, Dünya/Haftalık listesinde görünür, Verilerimi Sil kaydı siler', async () => {
+test('online seri sıralamaya işlenir (blok + 10), Ülke/Dünya listesinde ve istatistikte görünür, Verilerimi Sil kaydı siler', async () => {
   await startEmu();
   const { A, B, act, pas } = await pair(true);
   const uids = await Promise.all([A, B].map(p => ev(p, 'fbU&&fbU.uid')));
@@ -624,14 +710,25 @@ test('online seri sıralamaya işlenir, Dünya/Haftalık listesinde görünür, 
   const win = (await ev(A, 'netMe')) === loserIdx ? B : A;
   const viewer = await fbUser(), wuid = await ev(win, 'fbU.uid');
   for (let i = 0; ; i++) {
-    const r = await fsCall(viewer, '/players/' + wuid); if (r.ok && r.j.fields.pts.integerValue === '3') break;
+    const r = await fsCall(viewer, '/players/' + wuid); if (r.ok && r.j.fields.pts.integerValue === '10') break;
     if (i > 40) throw new Error('puan işlenmedi: ' + JSON.stringify(await Promise.all([A, B].map(p => ev(p, 'JSON.stringify(store.get("fbq"))')))));
     await win.waitForTimeout(500);
   }
-  await ev(win, `show('scores')`); await win.click('#sc-tab button[data-t="a"]');
-  await until(win, `document.querySelector('#sc-list li.me')&&/3$/.test(document.querySelector('#sc-list li.me').textContent)`, 10000);
-  await win.click('#sc-tab button[data-t="w"]');
-  await until(win, `document.querySelector('#sc-list li.me')&&/3$/.test(document.querySelector('#sc-list li.me').textContent)`, 10000);
+  const meRow = `document.querySelector('#sc-list li.me')&&/10$/.test(document.querySelector('#sc-list li.me').textContent)`;
+  await ev(win, `show('scores')`); await win.click('#sc-tab button[data-t="a"]'); await win.click('#sc-per button[data-p="a"]');
+  await until(win, meRow, 10000);
+  await win.click('#sc-per button[data-p="w"]'); await until(win, meRow, 10000);
+  await win.click('#sc-tab button[data-t="c"]'); await until(win, meRow, 10000);   // both phones are tr-TR: Türkiye
+  // statistics: tap the winner's row on the loser's phone
+  const lose0 = win === A ? B : A;
+  await ev(lose0, `show('scores')`); await lose0.click('#sc-tab button[data-t="a"]');
+  await until(lose0, `document.querySelectorAll('#sc-list li.tap').length===1`, 10000);
+  await lose0.click('#sc-list li.tap'); await until(lose0, `screen==='stats'&&$('#st-g').textContent.startsWith('10')`, 10000);
+  const cells = await ev(lose0, `[...document.querySelectorAll('#st-g b')].map(b=>b.textContent).join()`);
+  if (cells !== '10,10,0,1,0,0') throw new Error('rakibin istatistiği: ' + cells);
+  await ev(lose0, `openStats('',null)`); await until(lose0, `$('#st-g b')&&$('#st-g b').textContent!=='…'`, 10000);
+  const mine = await ev(lose0, `[...document.querySelectorAll('#st-g b')].map(b=>b.textContent).join()+'|'+$('#st-riv').textContent`);
+  if (!mine.startsWith('0,0,0,0,1,0|') || !/Rakiplerim/.test(mine)) throw new Error('kendi istatistiğim: ' + mine);
   const lose = win === A ? B : A;
   await ev(lose, `show('scores')`); await lose.click('#sc-tab button[data-t="a"]');
   await until(lose, `document.querySelectorAll('#sc-list li:not(.empty)').length===1&&!document.querySelector('#sc-list li.me')`, 10000);
@@ -641,6 +738,21 @@ test('online seri sıralamaya işlenir, Dünya/Haftalık listesinde görünür, 
   await ev(win, `show('settings')`); await win.click('#t-wipe'); await win.click('#t-wipe');
   for (let i = 0; i < 30; i++) { if ((await fsCall(viewer, '/players/' + uid)).status === 404) break; await win.waitForTimeout(500); if (i === 29) throw new Error('kayıt silinmedi'); }
   for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+test('online seriyi yarıda bırakan: rakip kazanır, yarıda bırakma raporu sıraya girer', async () => {
+  await startEmu();
+  const { A, B } = await pair(true);
+  const mid = await ev(A, 'ser.mid'), ua = await ev(A, 'fbU.uid'), ub = await ev(B, 'fbU.uid');
+  // both phones marked that they joined the series
+  await until(A, `(async()=>!!(await fsGet('matches/${mid}/j/${ua}'))&&!!(await fsGet('matches/${mid}/j/${ub}')))().catch(()=>false)`, 15000, 500);
+  // B quits in the middle of the first game
+  await B.close();
+  await until(A, `screen==='result'`, 40000);
+  const q = await ev(A, `JSON.stringify({res:$('#rt').textContent,q:store.get('fbq',[])})`), o = JSON.parse(q);
+  if (!/Kazandın/.test(o.res) || o.q.length !== 1 || o.q[0].q !== ub || o.q[0].win !== ua || o.q[0].mid !== mid) throw new Error('yarıda bırakma: ' + q);
+  await until(A, `(async()=>{const r=await fsGet('matches/${mid}/r/${ua}');return !!r&&r.q==='${ub}'})().catch(()=>false)`, 15000, 500);
+  if (A.errors.length) throw new Error(A.errors.join('; '));
 });
 
 // ---------- weekly tournament (emulator; the schedule constants are moved to "now" for the test) ----------
@@ -654,7 +766,13 @@ const WEEK = 604800000;
 // a tournament W that starts `inMs` from now
 const tourAt = (W, inMs) => Date.now() + inMs - W * WEEK;
 const entry = (u, w, n) => commit(u, [{ ...W(`tours/${w}/e/${u.uid}`, { n, av: 'm' }, { exists: false }), updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] }]);
-const treport = (u, w, id, win) => commit(u, [W(`tours/${w}/r/${id}`, { win }, { exists: false })]);
+const treport = (u, w, k, j, win) => commit(u, [W(`tours/${w}/r/${k}-${u.uid}`, { win, j }, { exists: false })]);
+// claim the points for round k won: the round mark (s) and the table (tp) in one batch
+async function tclaim(u, w, k, j, o, extra = 0) {
+  const [sd, tp] = await Promise.all([getDoc(u, `tours/${w}/s/${u.uid}`), getDoc(u, 'tp/' + u.uid)]);
+  return commit(u, [W(`tours/${w}/s/${u.uid}`, { k, j, o }, sd ? { updateTime: sd.updateTime } : { exists: false }),
+    W('tp/' + u.uid, { n: 'A', av: 'm', cc: 'TR', tp: num(tp, 'tp') + 10 * (k + 1) + extra, tl: w + '-' + k }, tp ? { updateTime: tp.updateTime } : { exists: false })]);
+}
 
 test('turnuva kuralları: kayıt başlangıca kadar, rapor sadece kendi adına ve kendi turunda', async () => {
   await startEmu();
@@ -667,17 +785,35 @@ test('turnuva kuralları: kayıt başlangıca kadar, rapor sadece kendi adına v
     await must('B kaydı', await entry(B, w, 'B'), true);
     await must('başkası adına kayıt', await commit(C, [{ ...W(`tours/${w}/e/${A.uid}`, { n: 'X', av: 'm' }), updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] }]), false);
     await must('uzak haftaya kayıt', await entry(C, String(Wk + 3), 'C'), false);
-    await must('başlamadan rapor', await treport(A, w, `0-0-${A.uid}`, A.uid), false);
+    const D = await fbUser(), E = await fbUser();
+    await must('D kaydı', await entry(D, w, 'D'), true); await must('E kaydı', await entry(E, w, 'E'), true);
+    await must('başlamadan rapor', await treport(A, w, 0, 0, A.uid), false);
     await new Promise(r => setTimeout(r, 7500));
     await must('başladıktan sonra kayıt', await entry(C, w, 'C'), false);
     await must('başladıktan sonra kaydı silme', await commit(A, [{ delete: `projects/${FBH.pid}/databases/(default)/documents/tours/${w}/e/${A.uid}` }]), false);
-    await must('A raporu', await treport(A, w, `0-0-${A.uid}`, A.uid), true);
-    await must('rapor değiştirme', await commit(A, [W(`tours/${w}/r/0-0-${A.uid}`, { win: B.uid })]), false);
-    await must('başkası adına rapor', await treport(A, w, `0-0-${B.uid}`, A.uid), false);
-    await must('gelecek tur raporu', await treport(B, w, `1-0-${B.uid}`, B.uid), false);
-    await must('kayıtsız oyuncu raporu', await treport(C, w, `0-0-${C.uid}`, C.uid), false);
+    await must('A raporu', await treport(A, w, 0, 0, A.uid), true);
+    await must('rapor değiştirme', await commit(A, [W(`tours/${w}/r/0-${A.uid}`, { win: B.uid, j: 0 })]), false);
+    await must('başkası adına rapor', await commit(A, [W(`tours/${w}/r/0-${B.uid}`, { win: A.uid, j: 0 }, { exists: false })]), false);
+    await must('gelecek tur raporu', await treport(B, w, 1, 0, B.uid), false);
+    await must('kayıtsız oyuncu raporu', await treport(C, w, 0, 0, C.uid), false);
+    await must('rakip onaylamadan puan', await tclaim(A, w, 0, 0, B.uid), false);
+    await must('B raporu (A kazandı)', await treport(B, w, 0, 0, A.uid), true);
+    await must('maç numarası tutmazken puan', await tclaim(A, w, 0, 1, B.uid), false);
+    await must('fazla turnuva puanı', await tclaim(A, w, 0, 0, B.uid, 5), false);
+    await must('kaybedenin puan alması', await tclaim(B, w, 0, 0, A.uid), false);
+    await must('1. tur galibiyeti: 10 puan', await tclaim(A, w, 0, 0, B.uid), true);
+    await must('aynı turu ikinci kez', await tclaim(A, w, 0, 0, B.uid), false);
+    if (num(await getDoc(C, 'tp/' + A.uid), 'tp') !== 10) throw new Error('turnuva puanı 10 değil');
+    // D beats E in match 1 of round 0 (no claim needed)
+    await must('D raporu', await treport(D, w, 0, 1, D.uid), true); await must('E raporu', await treport(E, w, 0, 1, D.uid), true);
+    await new Promise(r => setTimeout(r, 20500));   // round 1: A (match 0) vs D (match 1) -> match 0 of round 1
+    await must('A 2. tur raporu', await treport(A, w, 1, 0, A.uid), true);
+    await must('D gelmeden süre dolmadan puan', await tclaim(A, w, 1, 0, D.uid), false);
     await new Promise(r => setTimeout(r, 23500));
-    await must('tur bitince rapor', await treport(B, w, `0-0-${B.uid}`, B.uid), false);
+    await must('tur bitince rapor', await treport(D, w, 1, 0, D.uid), false);
+    await must('gelmeyen ama önceki turu kazanmamış rakip (E)', await tclaim(A, w, 1, 0, E.uid), false);
+    await must('D gelmedi: 2. tur galibiyeti 20 puan', await tclaim(A, w, 1, 0, D.uid), true);
+    if (num(await getDoc(C, 'tp/' + A.uid), 'tp') !== 30) throw new Error('turnuva puanı 30 değil');
   } finally { await tourRules(); }
 });
 
@@ -707,6 +843,11 @@ test('turnuva: iki oyuncu kaydolur, maç saatinde bağlanır, seri sonunda şamp
     await until(winner, `screen==='tour'&&/Şampiyonsun/.test($('#tr-sub').textContent)`, 20000, 500);
     const wn = await ev(winner, 'myName()');
     await until(loser, `(tourRender(),new RegExp('Şampiyon: '+${JSON.stringify(wn)}).test($('#tr-sub').textContent))`, 20000, 1000);
+    // the round won pays 10 tournament points, shown in the Tournament table
+    const V = await fbUser(), wu = await ev(winner, 'fbU.uid');
+    for (let i = 0; ; i++) { const r = await fsCall(V, '/tp/' + wu); if (r.ok && r.j.fields.tp.integerValue === '10') break; if (i > 30) throw new Error('turnuva puanı yazılmadı'); await winner.waitForTimeout(1000); await ev(winner, 'tourRender()'); }
+    await ev(winner, `show('scores')`); await winner.click('#sc-tab button[data-t="t"]');
+    await until(winner, `document.querySelector('#sc-list li.me')&&/10$/.test(document.querySelector('#sc-list li.me').textContent)`, 10000);
     for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
   } finally { await tourRules(); }
 });
@@ -718,11 +859,11 @@ test('turnuva ağacı: 5 oyuncu, bay geçişleri, çelişkili ve tek taraflı ra
     const B0=tourBracket(w,E,[],T+1000);
     const first=B0.rounds[0],real=first.filter(m=>m.st==='live'),byes=first.filter(m=>m.st==='bye');
     // round 0: the only real match is decided by two equal reports; the rest are byes
-    const m=real[0],rep=[{_id:'0-'+m.j+'-'+m.a,win:m.a},{_id:'0-'+m.j+'-'+m.b,win:m.a}];
+    const m=real[0],rep=[{_id:'0-'+m.a,win:m.a,j:m.j},{_id:'0-'+m.b,win:m.a,j:m.j},{_id:'0-'+first.find(q=>q.st==='bye').a,win:'zz',j:9}];
     const B1=tourBracket(w,E,rep,T+R+G+1);
     // round 1: one match with two claims (both out), the other with a single report after the round
     const r1=B1.rounds[1],[x,y]=r1;
-    rep.push({_id:'1-'+x.j+'-'+x.a,win:x.a},{_id:'1-'+x.j+'-'+x.b,win:x.b},{_id:'1-'+y.j+'-'+y.b,win:y.b});
+    rep.push({_id:'1-'+x.a,win:x.a,j:x.j},{_id:'1-'+x.b,win:x.b,j:x.j},{_id:'1-'+y.b,win:y.b,j:y.j});
     const B2=tourBracket(w,E,rep,T+2*R+G+1);
     const B3=tourBracket(w,E,rep,T+3*R+G+1);
     return {R:B0.R,real:real.length,byes:byes.length,r0win:B1.rounds[0][m.j].win===m.a,
