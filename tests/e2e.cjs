@@ -548,7 +548,7 @@ test('online: bağlantı kopması (rakip kapatır / sessiz kopma)', async () => 
 
 test('online: sırası gelen oyuncu oynamazsa süre kuralı işler', async () => {
   const { A, B, act, pas } = await pair();
-  await ev(pas, 'turnSec=1;timeLeft=1');
+  await ev(pas, 'turnSec=1;waitSec=1;timeLeft=1');
   await until(pas, `state==='over'&&reason==='time'&&loser!==netMe`, 20000);
   await A.context().close(); await B.context().close();
 });
