@@ -438,7 +438,7 @@ for (const vp of [[320, 568], [360, 800], [412, 915], [768, 1024]]) {
   test(`ekran ${vp[0]}x${vp[1]}: hiçbir ekranda taşma yok`, async () => {
     const p = await open({ viewport: { width: vp[0], height: vp[1] } });
     const bad = [];
-    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pause', 'result', 'tour', 'stats']) {
+    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pen', 'pause', 'result', 'tour', 'stats']) {
       await ev(p, id === 'stats' ? `openStats('',null)` : `netStop();show('${id}')`); if (id === 'online') await ev(p, 'netStop()');
       const o = await p.evaluate(w => [...document.querySelectorAll('.scr.on *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > w + 1).length, vp[0]);
       if (o) bad.push(id);
@@ -597,6 +597,98 @@ test('online: oda kodu ile bağlanma, yanlış kod', async () => {
   await ev(C, `show('room')`); await C.fill('#rm-code', '0000'); await C.click('#b-join');
   await until(C, `/bulunamadı|Bağlanılamadı/.test(document.querySelector('#rm-msg').textContent)`, 15000);
   for (const p of [A, B, C]) await p.context().close();
+});
+
+// ---------- penalty mode and ads ----------
+const ADMOCK = `window.__ads=[];window.KulegoNative={adReady:()=>true,adPrivacyNeeded:()=>false,adShow:k=>{window.__ads.push(k);setTimeout(()=>window.kulegoAd(k,k==='reward'?'reward':'done'),50)}}`;
+test('cezalı oyun: işaretler tohumdan gelir, pas cezası sırayı atlatır', async () => {
+  const p = await open();
+  await ev(p, `startGame('two','orta',123,true,undefined,0,false,true)`);
+  const m1 = await ev(p, `JSON.stringify([...pen.m])`);
+  await ev(p, `startGame('two','orta',123,true,undefined,0,false,true)`);
+  if (m1 !== await ev(p, `JSON.stringify([...pen.m])`) || (await ev(p, `pen.m.size`)) !== 9) throw new Error('işaretler: ' + m1);
+  if (await ev(p, `[...pen.m.keys()].some(i=>blocks[i].level>=NL-2)`)) throw new Error('üst katta işaret');
+  // classic games have no marks
+  await ev(p, `startGame('two','orta',123)`); if (await ev(p, `pen!==null`)) throw new Error('klasikte ceza');
+  await ev(p, `startGame('two','orta',123,true,undefined,0,false,true);beginTurn()`);
+  // player 0 pulls a skip block: player 1 plays, then player 1 again
+  const i = await ev(p, `[...pen.m].find(e=>e[1]==='skip')[0]`);
+  await ev(p, `penHit(blocks[${i}]);endTurn()`);
+  if (await ev(p, `cur`) !== 1 || await screen(p) !== 'hand') throw new Error('ilk geçiş');
+  await ev(p, `beginTurn();endTurn()`);
+  if (await ev(p, `cur`) !== 1) throw new Error('pas uygulanmadı');
+  await ev(p, `beginTurn();endTurn()`);
+  if (await ev(p, `cur`) !== 0) throw new Error('pas bir kez olmalı');
+  // half time on the next move, bonus time
+  const h = await ev(p, `[...pen.m].find(e=>e[1]==='half')[0]`);
+  await ev(p, `beginTurn();penHit(blocks[${h}]);endTurn();beginTurn();endTurn();beginTurn()`);
+  if (await ev(p, `cur!==0||timeLeft>7.5||timeLeft<6`)) throw new Error('yarım süre: ' + await ev(p, `timeLeft`));
+  if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+test('reklam: ödüllü reklam cezayı kaldırır, geçiş reklamı en fazla 3 dakikada bir', async () => {
+  const p = await open({ init: ADMOCK });
+  await ev(p, `startGame('two','orta',77,true,undefined,0,false,true);beginTurn()`);
+  const i = await ev(p, `[...pen.m].find(e=>e[1]==='skip')[0]`);
+  await ev(p, `penHit(blocks[${i}]);endTurn()`);
+  if (await screen(p) !== 'pen') throw new Error('ceza ekranı yok: ' + await screen(p));
+  await p.click('#b-penad');
+  await until(p, `screen==='hand'`);
+  if (await ev(p, `pen.skip[0]||cur!==1||window.__ads.join()!=='reward'`)) throw new Error('ceza kalkmadı');
+  // accepting keeps the penalty
+  const h = await ev(p, `[...pen.m].find(e=>e[1]==='half')[0]`);
+  await ev(p, `beginTurn();penHit(blocks[${h}]);endTurn()`);
+  await p.click('#b-penok');
+  if (await ev(p, `pen.nx[1]!=='half'||screen!=='hand'`)) throw new Error('kabul');
+  // interstitial: not right after a rewarded ad, then at most once per gap, on leaving a finished game
+  await ev(p, `startGame('single','orta');gameOver('fall')`); await until(p, `screen==='result'`, 8000);
+  await p.click('#result [data-go="menu"]'); await until(p, `screen==='menu'`);
+  if (await ev(p, `window.__ads.length`) !== 1) throw new Error('ödüllüden hemen sonra geçiş reklamı');
+  await ev(p, `adLast=Date.now()-AD_GAP-1;startGame('single','orta');gameOver('fall')`); await until(p, `screen==='result'`, 8000);
+  await p.click('#result [data-go="menu"]'); await until(p, `screen==='menu'`);
+  if (await ev(p, `window.__ads.join()`) !== 'reward,inter') throw new Error('geçiş reklamı: ' + await ev(p, `window.__ads.join()`));
+  await ev(p, `startGame('single','orta');gameOver('fall')`); await until(p, `screen==='result'`, 8000);
+  await p.click('#b-again'); await until(p, `screen==='game'`);
+  if (await ev(p, `window.__ads.length`) !== 2) throw new Error('3 dakika dolmadan reklam');
+  if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+test('reklam: web sürümünde reklam ve ceza ekranı yok', async () => {
+  const p = await open();
+  await ev(p, `startGame('two','orta',77,true,undefined,0,false,true);beginTurn()`);
+  const i = await ev(p, `[...pen.m].find(e=>e[1]==='skip')[0]`);
+  await ev(p, `penHit(blocks[${i}]);endTurn()`);
+  if (await screen(p) !== 'hand' || !(await ev(p, `pen.skip[0]`))) throw new Error('web: ' + await screen(p));
+  if (await ev(p, `$('#r-adpriv').style.display!=='none'`)) throw new Error('reklam izni satırı');
+});
+
+test('cezalı oyun online: oda sahibinin seçimi, ceza iki tarafta aynı, sıralama yok', async () => {
+  await startPeer();
+  const A = await open({ peer: true }), B = await open({ peer: true });
+  await ev(A, `S.pen=true;save()`); await ev(B, `S.pen=false;save()`);
+  await ev(A, `show('room')`); await A.click('#b-mkroom');
+  await until(A, `/^\\d{4}$/.test(document.querySelector('#rm-show').textContent)`, 10000);
+  const code = await A.textContent('#rm-show');
+  await ev(B, `show('room')`); await B.fill('#rm-code', code); await B.click('#b-join');
+  await until(A, `screen==='game'`, 15000); await until(B, `screen==='game'`, 15000);
+  if (!(await ev(B, `penOn`)) || (await ev(B, `ser.mid`)) || (await ev(A, `JSON.stringify([...pen.m])`)) !== (await ev(B, `JSON.stringify([...pen.m])`))) throw new Error('ayar eşleşmedi');
+  await A.waitForTimeout(300);
+  const act = (await ev(A, 'cur===netMe')) ? A : B, pas = act === A ? B : A;
+  await until(act, `state==='play'`);
+  const i = await ev(act, `[...pen.m].find(e=>e[1]==='skip')[0]`);
+  await ev(act, `penHit(blocks[${i}]);state='settle';endTurn()`);
+  await until(pas, `state==='play'&&cur===netMe`, 8000);
+  if (!(await ev(pas, `pen.skip[1-netMe]&&!pen.m.has(${i})`))) throw new Error('rakip cezayı görmedi');
+  await ev(pas, `state='settle';endTurn()`);
+  await pas.waitForTimeout(400);
+  if (!(await ev(pas, `cur===netMe&&state==='play'`))) throw new Error('pas: sıra yine bende olmalı');
+  await until(act, `turnNo===2&&state==='wait'&&cur!==netMe`, 8000);
+  await ev(pas, `state='settle';endTurn()`);
+  await until(act, `state==='play'&&cur===netMe`, 8000);
+  for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
+  // random matches stay classic
+  await ev(A, `netStop()`); await ev(B, `netStop()`);
+  if (await ev(A, `netRoom`)) throw new Error('oda bayrağı');
 });
 
 // ---------- online ranking (Firebase emulator) ----------

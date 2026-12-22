@@ -17,10 +17,17 @@ Testler: `cd tests && npm ci && npx playwright install chromium && node e2e.cjs`
 - Kuleyi deviren kaybeder.
 - Modlar: tek oyuncu (Kolay/Orta/Zor), aynı telefonda iki kişi, online (rastgele rakip ya da 4 haneli oda koduyla arkadaş).
 - Online oyun eşler arası (WebRTC, PeerJS) çalışır; kendi sunucusu yoktur, eşleştirme için PeerJS'in ücretsiz genel sunucusu kullanılır. Sırası gelen oyuncunun telefonu fiziği hesaplar, diğer telefon izler. Gelen her mesaj denetlenir (bozuk veri, sırası olmayan hamle, tekrar gönderilen tur yok sayılır); 20 sn ses gelmeyen rakip ayrılmış sayılır.
+- **Cezalı oyun** (Çok Oyunculu → Oyun türü): bazı blokların görünmeyen yüzünde işaret vardır, blok çekilince ortaya çıkar. ⚠️ Pas (sonraki sıran atlanır), ⚠️ Yarım süre (sonraki hamlende), ⭐ Ekstra süre (+%50). İşaretler oyun tohumundan çıkar, online iki tarafta aynıdır. Aynı telefonda, Bot'a karşı ve arkadaş odasında (oda sahibinin seçimi) oynanır; rastgele online ve turnuva hep klasiktir. Cezalı oyun puan vermez.
 - Ayarlar → Çekilen Blok: "Üste Ekle" ya da "Kutuya At" (blok masadaki kutuya atılır, kule uzamaz).
 - Diller: Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Arapça (sağdan sola). İlk açılışta telefonun dili seçilir (yoksa İngilizce); Ayarlar → Dil ile değişir. Çeviriler `index.html` içindeki `TX` tablosundadır.
 - Ayarlar → Gizlilik → Verilerimi Sil: cihazdaki tüm kayıtları ve online sıralamadaki kaydı siler.
 - Ad girilmezse oyuncu "MisafirNNNN" olarak görünür. Avatar: hazır erkek/kadın avatar ya da kendi fotoğrafın.
+
+Reklamlar (yalnızca Android uygulaması, Google AdMob; web sürümünde reklam yok):
+- Tam ekran reklam yalnızca biten oyundan / seriden çıkarken, en fazla 3 dakikada bir. Oyun sırasında reklam çıkmaz.
+- Ödüllü reklam: Cezalı oyunda ceza gelince oyuncu isterse izler, ceza kalkar. Online maçta bu seçenek yoktur.
+- Avrupa/Birleşik Krallık izin ekranı Google UMP ile gösterilir; gerekirse Ayarlar → Reklam İzinleri satırı çıkar.
+- Gerçek reklam kimlikleri depo ayarlarında **Variables** olarak girilir (Settings → Secrets and variables → Actions → Variables): `ADMOB_APP_ID`, `ADMOB_INTER`, `ADMOB_REWARD`. Girilmezse Google'ın test reklamları görünür.
 
 Online sıralama (Firebase, proje `kulego-81126`): Skorlar → Rekor / Ülke / Dünya (Haftalık ya da Genel) / Turnuva.
 - Seri galibiyeti: kazananın seride çektiği blok sayısı + 10 puan. Kaybedenden puan düşmez. İki oyuncu aynı gün birbirinden en fazla 3 kez puan alır (sonraki seriler istatistiğe yine yazılır).

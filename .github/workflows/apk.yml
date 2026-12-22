@@ -5,6 +5,8 @@ name: Android
 #   KULEGO_KEYSTORE_BASE64  base64 of the upload keystore (.jks)
 #   KULEGO_KEYSTORE_PASSWORD, KULEGO_KEY_ALIAS, KULEGO_KEY_PASSWORD
 # Without them the build is signed with the public test key and is only for testing on phones.
+# AdMob: add repository VARIABLES (not secrets) ADMOB_APP_ID, ADMOB_INTER, ADMOB_REWARD from the AdMob console.
+# Without them the app shows Google's test ads.
 
 on:
   push:
@@ -55,6 +57,9 @@ jobs:
           KULEGO_KEYSTORE_PASSWORD: ${{ secrets.KULEGO_KEYSTORE_PASSWORD }}
           KULEGO_KEY_ALIAS: ${{ secrets.KULEGO_KEY_ALIAS }}
           KULEGO_KEY_PASSWORD: ${{ secrets.KULEGO_KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+          ADMOB_INTER: ${{ vars.ADMOB_INTER }}
+          ADMOB_REWARD: ${{ vars.ADMOB_REWARD }}
         run: gradle -p android assembleRelease bundleRelease --no-daemon
       - name: Collect outputs
         run: |

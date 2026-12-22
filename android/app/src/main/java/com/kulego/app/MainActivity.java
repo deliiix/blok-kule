@@ -35,6 +35,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private WebViewAssetLoader loader;
+    private final WebView[] webRef = new WebView[1];
+    private Ads ads;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -49,6 +51,8 @@ public class MainActivity extends Activity {
                 .build();
         createWebView();
         hideBars();
+        ads = new Ads(this, webRef);
+        ads.start();
         // Android 13+: system back gesture / button goes to the game first (see handleBack).
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -59,6 +63,7 @@ public class MainActivity extends Activity {
 
     private void createWebView() {
         web = new WebView(this);
+        webRef[0] = web;
         web.setBackgroundColor(0xFF1B100A);
         setContentView(web);
 
@@ -126,6 +131,18 @@ public class MainActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface
         public void remind(String json) { Reminders.set(getApplicationContext(), json); }
+
+        @JavascriptInterface
+        public boolean adReady(String kind) { return ads != null && ads.ready(kind); }
+
+        @JavascriptInterface
+        public void adShow(String kind) { runOnUiThread(() -> ads.show(kind)); }
+
+        @JavascriptInterface
+        public boolean adPrivacyNeeded() { return ads != null && ads.privacyRequired(); }
+
+        @JavascriptInterface
+        public void adPrivacy() { runOnUiThread(() -> ads.privacy()); }
 
         @JavascriptInterface
         public void askNotify() {
@@ -206,6 +223,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        webRef[0] = null;
         web.destroy();
         super.onDestroy();
     }

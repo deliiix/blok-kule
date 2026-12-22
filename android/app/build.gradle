@@ -16,6 +16,10 @@ android {
         targetSdk = 36
         versionCode = vp.BASE_CODE.toInteger() + runNo
         versionName = vp.VERSION_NAME + (hasReleaseKey ? '' : "-test.${runNo}")
+        // AdMob ids are not secrets, but store ids come from CI (repository variables); until then Google's test ids are used.
+        manifestPlaceholders = [admobAppId: env('ADMOB_APP_ID') ?: 'ca-app-pub-3940256099942544~3347511713']
+        buildConfigField 'String', 'AD_INTER', '"' + (env('ADMOB_INTER') ?: 'ca-app-pub-3940256099942544/1033173712') + '"'
+        buildConfigField 'String', 'AD_REWARD', '"' + (env('ADMOB_REWARD') ?: 'ca-app-pub-3940256099942544/5224354917') + '"'
     }
     signingConfigs {
         if (hasReleaseKey) {
@@ -40,6 +44,7 @@ android {
             signingConfig = hasReleaseKey ? signingConfigs.release : signingConfigs.sideload
         }
     }
+    buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -52,4 +57,6 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'com.google.android.gms:play-services-ads:24.4.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.2.0'
 }
