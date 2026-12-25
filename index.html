@@ -1290,7 +1290,7 @@ renderPen();
 $('#t-adpriv').onclick=()=>{audio();try{KulegoNative.adPrivacy()}catch(e){}};
 $('#t-t').onclick=()=>{S.turn=S.turn===0?60:S.turn===60?30:0;save();renderSettings();dinfo()};
 $('#t-name').oninput=e=>{S.name=cleanName(e.target.value);save()};
-$('#t-priv').onclick=()=>{window.open('https://deliiix.github.io/blok-kule/privacy.html?lang='+LANG,'_blank','noopener')};
+$('#t-priv').onclick=()=>{window.open('https://karamukdigital.github.io/blok-kule/privacy.html?lang='+LANG,'_blank','noopener')};
 let wipeT=0;$('#t-wipe').onclick=()=>{const b=$('#t-wipe');
  if(Date.now()-wipeT>4000){wipeT=Date.now();b.textContent=t('sure');setTimeout(()=>{if(Date.now()-wipeT>=4000)b.textContent=t('wipe')},4100);return}
  rankWipe();tourRemind('');

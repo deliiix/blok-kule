@@ -11,7 +11,7 @@ android {
     namespace = 'com.kulego.app'
     compileSdk = 36
     defaultConfig {
-        applicationId = 'com.kulego.app'
+        applicationId = 'com.karamukdigital.kulego'
         minSdk = 24
         targetSdk = 36
         versionCode = vp.BASE_CODE.toInteger() + runNo

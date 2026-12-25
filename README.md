@@ -2,13 +2,13 @@
 
 Telefonda oynanan 3D fizikli blok kulesi oyunu. Oyun: `index.html`. Kütüphaneler (Three.js 0.160.0, Rapier 0.14.0, PeerJS 1.5.5, Baloo 2 yazı tipi) `vendor/` klasöründedir; internet olmadan da açılır. Lisanslar: `vendor/LICENSES.md`. Logo: `logo.webp`, simge: `icon.png`.
 
-Oyna: https://deliiix.github.io/blok-kule/
+Oyna: https://karamukdigital.github.io/blok-kule/
 
-Android (test APK): https://github.com/deliiix/blok-kule/releases/download/apk/Kulego.apk — `main`'e gönderilen her oyun değişikliğinde GitHub Actions (`.github/workflows/apk.yml`) yeniden derler. Uygulama `android/` klasöründeki WebView kabuğudur. Aynı iş Google Play için `Kulego.aab` da üretir.
+Android (test APK): https://github.com/karamukdigital/blok-kule/releases/download/apk/Kulego.apk — `main`'e gönderilen her oyun değişikliğinde GitHub Actions (`.github/workflows/apk.yml`) yeniden derler. Uygulama `android/` klasöründeki WebView kabuğudur. Aynı iş Google Play için `Kulego.aab` da üretir.
 
 Google Play imzası: depo ayarlarında (Settings → Secrets and variables → Actions) `KULEGO_KEYSTORE_BASE64`, `KULEGO_KEYSTORE_PASSWORD`, `KULEGO_KEY_ALIAS`, `KULEGO_KEY_PASSWORD` gizli değerleri eklenince APK/AAB bu anahtarla imzalanır. Eklenmezse depodaki herkese açık test anahtarı (`android/kulego-test.keystore`) kullanılır; bu yalnızca telefonda denemek içindir, mağazaya yüklenemez.
 
-Gizlilik politikası: https://deliiix.github.io/blok-kule/privacy.html
+Gizlilik politikası: https://karamukdigital.github.io/blok-kule/privacy.html
 
 Testler: `cd tests && npm ci && npx playwright install chromium && node e2e.cjs` (GitHub'da `.github/workflows/test.yml` her gönderimde çalıştırır).
 
