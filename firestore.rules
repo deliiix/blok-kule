@@ -171,7 +171,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['a', 'b', 'c', 't'])
         && request.resource.data.a == me() && request.resource.data.b is string
         && request.resource.data.b != me() && request.resource.data.c == false && request.resource.data.t == request.time;
-      allow update: if signed() && resource.data.c == false && me() in [resource.data.a, resource.data.b]
+      allow update: if signed() && !banned() && resource.data.c == false && me() in [resource.data.a, resource.data.b]
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['c', 'win', 'lose', 'pts', 'q'])
         && request.resource.data.c == true && request.resource.data.win == me() && request.resource.data.lose == foe(resource.data)
         && exists(rp(id, me())) && get(rp(id, me())).data.win == me()
@@ -193,7 +193,7 @@ service cloud.firestore {
       }
       match /j/{uid} {
         allow read: if signed() && me() in [get(mt(id)).data.a, get(mt(id)).data.b];
-        allow create: if signed() && uid == me() && me() in [get(mt(id)).data.a, get(mt(id)).data.b]
+        allow create: if signed() && !banned() && uid == me() && me() in [get(mt(id)).data.a, get(mt(id)).data.b]
           && request.resource.data.keys().size() == 0;
       }
     }

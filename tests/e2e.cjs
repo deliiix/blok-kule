@@ -961,6 +961,13 @@ test('moderasyon kuralları: rapor yalnız kendi adına yazılır, okunmaz; yasa
   const A = await open({ fb: true, peer: true, init: 'window.__BOT_WAIT=60000' }); await ev(A, 'fbAuth()'); const a = await uidOf(A);
   for (const x of [u.uid, a]) await fetch(DOCS + '/bans/' + x, { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: '{}' });
   await mustF('yasaklı maç', await mkMatch(u, rid(), v.uid), false);
+  // a banned guest in a match somebody else opened: can't join it and can't claim points (the same steps work without the ban)
+  for (const ban of [true, false]) {
+    if (!ban) await fetch(DOCS + '/bans/' + u.uid, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
+    const m = rid(); await mustF('maçı rakip açar', await mkMatch(v, m, u.uid), true);
+    await mustF('katılma', await joined(u, m), !ban);
+    await report(u, m, u.uid, 3); await report(v, m, u.uid, 3); await mustF(ban ? 'yasaklı puan' : 'yasaksız puan', await claim(u, m, { k: 3 }), !ban);
+  }
   await ev(A, `show('online')`); await until(A, `screen==='menu'&&/kapatıldı/.test($('#toast').textContent)`);
   if (A.errors.length) throw new Error(A.errors.join('; '));
 });

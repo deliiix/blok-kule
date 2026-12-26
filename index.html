@@ -1270,6 +1270,7 @@ function onNet(d){if(!d||!net)return;const theirs=mode==='net'&&cur!==netMe;
   case 'hb':break;
   case 'hi':if(net.opp)break;net.opp=clean(d);net.opp.u=okUid(d.u)?d.u:'';if(tourM&&net.opp.u!==tourM.opp){onNetClose();break}
    if(isBlk(net.opp.u)){if(!tourM){netRefuse();break}Object.assign(net.opp,hidden())}
+   if(!net.opp.u)Object.assign(net.opp,{n:t('opp'),av:'m',ph:''});   // no id, so they could not be reported or blocked: show no name or photo
    if(net.host)fbReady().then(netStart);else sayHi();break;
   case 'no':if(screen==='online'&&!tourM)startSearch(1);break;
   case 'start':if(net.host||!net.opp||!(screen==='online'||screen==='room'||screen==='result'||state==='over'||tourM))break;
