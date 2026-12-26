@@ -14,7 +14,7 @@ Sırayla git, cevapları olduğu gibi gir. Cevaplar oyunun kodundan çıkarıld�
 |---|---|---|---|
 | 1 | ~~Şikâyet et / engelle / koşul onayı~~ | Tamam, yayında. | – |
 | 2 | **Yeni kurallar Firebase'de yayınlanmalı** | Yayınlanmazsa şikâyetler sunucuya ulaşmaz. `firestore.rules` içeriğini Firebase konsolu → Firestore Database → Rules'a yapıştır → **Publish**. | Sen |
-| 3 | **Reklamlar test reklamı** | AAB'de Google'ın test kimliği var. Kapalı test için sorun değil, üretimden önce gerçek kimlikler girilmeli. | AdMob hesabını sen açacaksın |
+| 3 | **Reklamlar test reklamı** | AdMob hesabı ve reklam birimleri açıldı, hesap onayı bekleniyor. Gerçek kimlikler üretimden önce girilecek (bölüm 8). | Üretimden önce |
 | 4 | **İletişim e-postası** | Play mağaza sayfasında zorunlu ve herkese görünür. Kişisel adresin yerine marka için ayrı bir adres aç. | Sen |
 
 ---
@@ -189,6 +189,10 @@ Test boyunca gelen yorumları ve yaptığın düzeltmeleri kısa kısa not et; b
 2. AdMob → Gizlilik ve mesajlaşma → Avrupa (GDPR) mesajını yayınla. Yoksa uygulamadaki izin ekranı çıkmaz.
 3. AdMob → Engelleme kontrolleri → en yüksek reklam içerik derecesini **PG** yap ki reklamlar oyunun yaş derecesini aşmasın.
 4. Kimlikleri GitHub'da **Settings → Secrets and variables → Actions → Variables** altına gir: `ADMOB_APP_ID`, `ADMOB_INTER`, `ADMOB_REWARD`. Sonra Android derlemesini yeniden çalıştır, yeni AAB'yi yükle.
+   - `ADMOB_APP_ID` = `ca-app-pub-5797014255608989~5936564679`
+   - `ADMOB_INTER` = `ca-app-pub-5797014255608989/5959460454`
+   - `ADMOB_REWARD` = `ca-app-pub-5797014255608989/6674931273`
+   - Bu değerler gizli değildir. **Kapalı test bitmeden girme**: testte Google'ın test reklamları kalsın.
 5. Gerçek reklamlar açılınca kendi reklamlarına tıklama; hesabın kapanabilir.
 
 ---
