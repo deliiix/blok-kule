@@ -88,7 +88,7 @@ E-posta: marka e-postan. Kategori: **Oyun**. 🔎 Soruların yazısı biraz fark
 | Kullanıcılar etkileşime girebiliyor ya da içerik paylaşabiliyor mu? | **Evet** | Online rakibe takma ad ve seçilirse fotoğraf gider; sıralamada ad görünür. Sohbet yok |
 | Kullanıcının konumu diğer kullanıcılarla paylaşılıyor mu? | **Hayır** | GPS yok. Sıralamadaki ülke, telefonun bölge ayarından gelir ve elle değiştirilebilir |
 | Uygulama içi dijital ürün satışı var mı? | Hayır | Satın alma yok |
-| İçerik denetimi / şikâyet / engelleme var mı? (sorulursa) | **Evet** | Online oyundan önce koşul onayı; duraklat, sonuç ve istatistik ekranında Şikâyet Et / Engelle. Şikâyetleri sen Firebase konsolundan incelersin (bölüm 8b) |
+| İçerik denetimi / şikâyet / engelleme var mı? (sorulursa) | **Evet** | Online oyundan önce koşul onayı (https://karamukdigital.github.io/blok-kule/terms.html); duraklat, sonuç ve istatistik ekranında Şikâyet Et / Engelle. Şikâyetleri sen Firebase konsolundan incelersin (bölüm 8b) |
 
 ### 3.7 Diğer beyanlar
 Haber uygulaması, sağlık, finans, devlet uygulaması → **Hayır / hiçbiri**.
