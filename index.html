@@ -1085,6 +1085,7 @@ setInterval(async()=>{const w=store.get('tj','');if(!w||tourAlertBusy||tourM||sc
   const key=m?`${w}-${m.r}`:'';if(m&&key!==tourAlerted&&!tourM){tourAlerted=key;vib([200,100,200]);
    if(screen==='game'||screen==='pause'||screen==='hand'||screen==='result')toast(t('tAlert'));else{openTour();toast(t('tAlert'))}}}
  catch(e){}tourAlertBusy=false},TOUR.alert||20000);
+const tHm=ms=>new Date(ms).toLocaleTimeString(LOC[LANG],{hour:'2-digit',minute:'2-digit'});
 const tFmt=ms=>new Date(ms).toLocaleString(LOC[LANG],{weekday:'long',hour:'2-digit',minute:'2-digit'});
 const tRoundName=(r,R)=>r===R-1?t('tFinal'):r===R-2&&R>2?t('tSemi'):t('tRound',{r:r+1});
 function openTour(){show('tour');$('#tr-rules').textContent=t('tRules',{m:Math.round(TOUR.round/60000)});tourRender(true);clearInterval(tourT);tourT=setInterval(()=>{if(screen!=='tour'){clearInterval(tourT);return}tourRender()},10000)}
@@ -1104,7 +1105,7 @@ async function tourRender(first){const g=++tourGen,w=tourWeek(),st=$('#tr-st'),s
  else{const all=B.rounds.flat(),mine=all.filter(m=>m.a===me||m.b===me);
   const live=B.rounds.findIndex(ms=>ms.some(m=>m.st==='live'||m.st==='wait'||m.st==='later'));
   if(B.champ&&B.champ!=='?'||live<0){st.textContent=t('tDone');sub.textContent=B.champ===me?t('tWinner'):B.champ&&B.champ!=='?'?t('tChamp',{n:B.names[B.champ]||'?'}):t('tNoChamp')}
-  else{const r=Math.max(live,0);st.textContent=t('tLive',{r:tRoundName(r,B.R),d:tFmt(tS(w)+(r+1)*TOUR.round).split(' ').pop()});sub.textContent='';
+  else{const r=Math.max(live,0);st.textContent=t('tLive',{r:tRoundName(r,B.R),d:tHm(tS(w)+(r+1)*TOUR.round)});sub.textContent='';
    if(joined){const lost=mine.some(m=>m.win!=='?'&&m.win!==me&&m.st!=='bye');const nx=mine.find(m=>m.win==='?');
     if(lost)sub.textContent=t('tOut');
     else if(nx&&nx.st==='live'){const opp=nx.a===me?nx.b:nx.a;sub.textContent=tourM?t('tWaitOpp'):t('tNow',{n:B.names[opp]||'?'});btn='tPlay';bt.dataset.a='play'}
