@@ -1,6 +1,8 @@
 # Kulego – Google Play rehberi
 
-Sırayla git, cevapları olduğu gibi gir. Cevaplar oyunun kodundan ve yayındaki AAB dosyasından (derleme 24) çıkarıldı.
+Sırayla git, cevapları olduğu gibi gir. Cevaplar oyunun kodundan çıkarıldı.
+
+**Sürüm notu:** Bu rehber, isteğe bağlı hesap özelliği olan sürüme göredir (`claude/loving-dirac-w8zg18` dalı). O dal `main`'e girip yeni AAB üretilmeden formları gönderme; 24 numaralı ve daha eski derlemelerde bu özellik yok.
 
 **Kaynak notu:** Google'ın yardım sayfaları bu çalışma ortamından doğrudan açılamadı. Kurallar, yalnızca Google'ın resmi sitelerinde yapılan arama sonuçlarından alındı. "🔎" işaretli yerlerde konsoldaki yazı farklıysa konsola uy ya da bana sor.
 
@@ -11,7 +13,7 @@ Sırayla git, cevapları olduğu gibi gir. Cevaplar oyunun kodundan ve yayındak
 | # | Konu | Neden | Kim |
 |---|---|---|---|
 | 1 | **Şikâyet et / engelle / kullanım koşulu yok** | Online oyunda rakibin takma adı ve fotoğrafı görünüyor. Google, başka kullanıcının içeriğini gösteren uygulamalardan koşulların kabulünü, uygulama içi şikâyeti ve engellemeyi istiyor ([kural](https://support.google.com/googleplay/android-developer/answer/9876937)). Oyunda bunlar yok; ret sebebi olabilir. | Kod değişikliği, senin onayınla |
-| 2 | **Gizlilik politikası düzeltilmeli** | Kodla çelişen yerler var (bölüm 5). | Metin değişikliği, senin onayınla |
+| 2 | **Hesap özelliği yayına girmeli** | Yeni gizlilik metni ve hesap silme sayfası da onunla açılacak. | Oyun oturumu |
 | 3 | **Reklamlar test reklamı** | AAB'de Google'ın test kimliği var. Kapalı test için sorun değil, üretimden önce gerçek kimlikler girilmeli. | AdMob hesabını sen açacaksın |
 | 4 | **İletişim e-postası** | Play mağaza sayfasında zorunlu ve herkese görünür. Kişisel adresin yerine marka için ayrı bir adres aç. | Sen |
 
@@ -51,9 +53,9 @@ Sırayla git, cevapları olduğu gibi gir. Cevaplar oyunun kodundan ve yayındak
 - Uygulamanızda reklam var mı? → **Evet**
 
 ### 3.3 Uygulama erişimi
-- **Tüm işlevler özel erişim olmadan kullanılabilir** (giriş, şifre, üyelik yok).
+- **Tüm işlevler özel erişim olmadan kullanılabilir**. Giriş isteğe bağlı; oyun, sıralama ve turnuva girişsiz de çalışıyor.
 - Not alanı çıkarsa yapıştır:
-  `No login is needed. Online play: if no opponent is found within about 18 seconds, the game starts a match against a bot. The weekly tournament starts on Saturday 20:00 (Turkey time).`
+  `No login is needed. Signing in (Settings > Account) is optional and only keeps ranking points on a new phone. Online play: if no opponent is found within about 18 seconds, the game starts a match against a bot. The weekly tournament starts on Saturday 20:00 (Turkey time).`
 
 ### 3.4 Reklam kimliği (Advertising ID)
 - Reklam kimliği kullanıyor mu? → **Evet** (`AD_ID` izni AAB'de var, AdMob ekliyor)
@@ -102,21 +104,23 @@ Haber uygulaması, sağlık, finans, devlet uygulaması → **Hayır / hiçbiri*
 |---|---|
 | Uygulama kullanıcı verisi topluyor ya da paylaşıyor mu? | **Evet** |
 | Veriler aktarılırken şifreleniyor mu? | **Evet** (HTTPS ve şifreli WebRTC; şifresiz bağlantı kapalı) |
-| Hesap oluşturma yöntemi | **Uygulamam kullanıcıların hesap oluşturmasına izin vermiyor**. Arka planda oluşan anonim kimlikte kullanıcı kayıt olmuyor. 🔎 Google'ın sayfası anonim kimliği açıkça yazmıyor, bu benim yorumum |
-| Kullanıcı verilerinin silinmesini isteyebiliyor mu? | Şimdilik **Hayır**. Oyundaki "Verilerimi Sil" bazı maç kayıtlarını sunucuda bırakıyor (bölüm 5, madde 2). O düzelince Evet yap |
+| Hesap oluşturma yöntemi | **Kullanıcı adı ve şifre** (e-posta + şifre). Google girişi açılınca **OAuth**'u da işaretle; şu an kodda Google istemci kimliği boş olduğu için düğme görünmüyor |
+| Hesap silme adresi | `https://karamukdigital.github.io/blok-kule/delete.html` (göndermeden önce açıldığını kontrol et) |
+| Kullanıcı verilerinin silinmesini isteyebiliyor mu? | **Evet**, aynı adres. Uygulamada: Ayarlar → Hesap → Hesabı Sil, girişsiz oyuncu için Gizlilik → Verilerimi Sil. Bitmiş maç sonuçları rastgele kimlikle kalıyor; silme sayfası bunu açıkça yazıyor |
 
 **Veri türleri** (listede olmayan her şey: Hayır)
 
 | Google'daki tür | Toplanıyor | Paylaşılıyor | Zorunlu mu | Amaç | Nereden geliyor |
 |---|---|---|---|---|---|
 | Kişisel bilgiler → **Ad** | Evet | Hayır | İsteğe bağlı | Uygulama işlevi | Oyuncu takma adı (Firestore) |
-| Kişisel bilgiler → **Kullanıcı kimlikleri** | Evet | Hayır | İsteğe bağlı | Uygulama işlevi | Firebase anonim kimliği, yalnızca online bölümlerde |
+| Kişisel bilgiler → **E-posta adresi** | Evet | Hayır | İsteğe bağlı | Hesap yönetimi | Yalnızca giriş yapanlar (Firebase Authentication) |
+| Kişisel bilgiler → **Kullanıcı kimlikleri** | Evet | Hayır | İsteğe bağlı | Uygulama işlevi, Hesap yönetimi | Firebase kimliği, yalnızca online bölümlerde ve hesapta |
 | Konum → **Yaklaşık konum** | Evet | Evet | Zorunlu | Reklam, Analiz, Dolandırıcılık önleme; Uygulama işlevi | AdMob IP'den tahmin eder; ülke sıralaması |
 | Fotoğraf ve video → **Fotoğraflar** | Evet, **geçici işleniyor** | Hayır | İsteğe bağlı | Uygulama işlevi | 96×96 profil fotoğrafı doğrudan rakibe gider, sunucuda saklanmaz |
 | Uygulama etkinliği → **Uygulama etkileşimleri** | Evet | Evet | Zorunlu | Reklam, Analiz, Dolandırıcılık önleme | AdMob |
 | Uygulama etkinliği → **Diğer işlemler** | Evet | Hayır | İsteğe bağlı | Uygulama işlevi | Online maç sonuçları, puan, turnuva kaydı |
 | Uygulama bilgileri ve performans → **Kilitlenme günlükleri** ve **Teşhis** | Evet | Evet | Zorunlu | Reklam, Analiz, Dolandırıcılık önleme | AdMob |
-| Cihaz veya diğer kimlikler | Evet | Evet | Zorunlu | Reklam, Analiz, Dolandırıcılık önleme | Reklam kimliği (AdMob) |
+| Cihaz veya diğer kimlikler | Evet | Evet | Zorunlu | Reklam, Analiz, Dolandırıcılık önleme | Reklam kimliği (AdMob, paylaşılır). Cihaz kimliğinin SHA-256 özeti (Firestore, yalnızca hile önleme, paylaşılmaz) |
 
 - AdMob satırları Google'ın kendi [AdMob veri açıklamasına](https://developers.google.com/admob/android/privacy/play-data-disclosure) dayanır. Uygulama 24.4.0 sürümünü kullanıyor; o sayfa en yeni sürümü anlatır.
 - Takma ad ve puanın sıralamada görünmesi "paylaşım" sayılmadı: kullanıcı online bölüme kendi giriyor ve sunucu (Firebase) bizim adımıza çalışıyor. Google bu iki durumu paylaşım dışında tutuyor ([kaynak](https://support.google.com/googleplay/android-developer/answer/10787469)).
@@ -124,23 +128,18 @@ Haber uygulaması, sağlık, finans, devlet uygulaması → **Hayır / hiçbiri*
 
 ---
 
-## 5. Gizlilik politikasının kodla çeliştiği yerler
+## 5. Gizlilik politikası
 
-1. **"Takma ad dışında kişisel veri toplamaz" (Çocuklar bölümü):** Yanlış. Anonim kimlik, ülke, maç sonuçları, IP ve AdMob'un reklam kimliği de işleniyor.
-2. **"Verilerimi Sil bu kayıtları siler":** Eksik. Oyuncu, haftalık puan ve turnuva puanı kayıtları ile anonim kimlik siliniyor. Maç sonuçları (`matches`), günlük eşleşme sayacı (`pairs`) ve başlamış turnuvaların kayıtları sunucuda kalıyor; sunucu kuralları bunların silinmesine izin vermiyor.
-3. **"Veriler Avrupa'da saklanır":** Sıralama verisi için doğru (europe-west3), ama anonim kimliği tutan Firebase Authentication yalnızca ABD'de çalışıyor ([kaynak](https://firebase.google.com/support/privacy)).
-4. **Ülke:** Yalnızca ayardan geliyormuş gibi yazıyor. Kod, ilk açılışta telefonun bölgesinden otomatik dolduruyor.
-5. **IP adresi:** PeerJS ve STUN için yazılmış, Firebase için yazılmamış. Firebase giriş güvenliği için IP'yi kısa süre tutuyor.
-6. **"Analiz ya da izleme aracı kullanmaz":** Ayrı bir analiz aracı yok, ama AdMob reklam ölçümü yapıyor. Cümle yumuşatılmalı.
-7. **Anonim kimliğin oluştuğu an:** Turnuva ekranını açmak da kimlik oluşturuyor; metinde yalnızca online oyun ve sıralama var.
-8. **Eksikler:** Verilerin ne kadar saklandığı ve bir iletişim e-postası yok (yalnızca GitHub bağlantısı var).
+İlk incelemede kodla çelişen ya da eksik 8 yer bulundu; 7'si yeni metinde düzeltildi (yeni Türkçe metni kodla karşılaştırdım). Kalan:
+
+- **İletişim e-postası yok**, yalnızca herkese açık GitHub sayfası var. Marka e-postan hazır olunca eklenmeli.
 
 ---
 
 ## 6. Mağaza sayfası
 
 - Kategori: **Oyun → Masa oyunları** (Board). Etiketlerde listede çıkanlardan masa oyunu, basit eğlence ve çok oyunculu olanları seç.
-- E-posta: marka e-postan. Web sitesi: `https://karamukdigital.github.io/blok-kule/`
+- E-posta: marka e-postan. Web sitesi: `https://karamukdigital.github.io/`
 - Diğer diller: **Çevirileri yönet** → en-US, de-DE, es-ES, fr-FR, ar ekle.
 
 | Alan | Dosya |
@@ -161,7 +160,7 @@ Ekran görüntüleri oyunun gerçek ekranlarıdır. Oyuncu adları ve turnuva li
 1. İndir: https://github.com/karamukdigital/blok-kule/releases/download/apk/Kulego.aab
 2. **Test etme ve yayınlama → Test → Kapalı test** → yeni kanal → sürüm oluştur.
 3. **Play App Signing** açık kalsın (varsayılan: anahtarı Google oluşturur). Senin yükleme anahtarın zaten ayarlı, başka bir şey yapma.
-4. AAB'yi yükle. Sürüm notu:
+4. AAB'yi yükle (hesap özelliği `main`'e girdikten sonra üretilen dosyayı). Google girişi kullanılacaksa Play Console'daki **uygulama imzalama anahtarı SHA-1** değeri Firebase'e eklenmeli; yoksa Play'den kurulan oyunda Google girişi çalışmaz. Sürüm notu:
    `<tr-TR>İlk test sürümü.</tr-TR>`
 5. Test kullanıcıları: e-posta listesi oluştur, **15-18 kişi** ekle. En az 12 gerekiyor; ayrılan olabilir.
 6. Ülkeleri seç (en az test kullanıcılarının ülkeleri), incelemeye gönder.
