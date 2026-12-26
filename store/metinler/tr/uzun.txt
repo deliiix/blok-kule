@@ -1,0 +1,37 @@
+Bloğu yavaşça çek, kulenin tepesine koy ve dengeyi koru. Kuleyi deviren kaybeder!
+
+Kulego, gerçek fizikle çalışan 3D bir blok kule oyunudur. Her blok farklı davranır: bazıları gevşektir ve kolayca kayar, bazıları sıkışıktır ve bütün kuleyi sallar. Kuleyi döndür, doğru bloğu bul, elini titretme.
+
+TEK OYUNCU
+• Üç zorluk: Kolay, Orta, Zor
+• Kendi rekorunu kır, kaç blok çekebileceğini gör
+• İnternet olmadan da oynanır
+
+ARKADAŞINLA
+• Aynı telefonda sırayla oynayın
+• Ya da oda kur, 4 haneli kodu paylaş, online oynayın
+• 3 maçta 2 kazanan seriyi alır
+
+ONLINE
+• Rastgele bir rakiple eşleş; rakip bulunamazsa Bot ile oyna
+• Seri kazan, puan topla, haftalık ve genel sıralamada yüksel
+• Ülke ve dünya sıralaması
+
+HAFTALIK TURNUVA
+• Kayıt hafta boyunca açık, turnuva Cumartesi akşamı
+• Eleme usulü, en fazla 64 oyuncu
+• İstersen başlamadan önce hatırlatma bildirimi al
+
+CEZALI OYUN
+• Bazı blokların gizli yüzünde ceza ya da bonus var
+• Sıranı kaybedebilir, süren yarıya inebilir ya da ekstra süre kazanabilirsin
+
+SENİN TARZIN
+• Çekilen bloğu kulenin üstüne ekle ya da kutuya at
+• Hazır avatar seç ya da kendi fotoğrafını kullan
+• Ses, müzik, titreşim ve grafik ayarları
+• Türkçe, İngilizce, Almanca, Fransızca, İspanyolca ve Arapça
+
+Hesap açmak gerekmez. Oyun reklam içerir: tam ekran reklam yalnızca oyun bittikten sonra çıkar. Cezalı oyunda istersen ödüllü reklam izleyip cezayı kaldırabilirsin.
+
+Online oyun, sıralama ve turnuva için internet gerekir.
