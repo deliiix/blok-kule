@@ -2,7 +2,7 @@
 
 Sırayla git, cevapları olduğu gibi gir. Cevaplar oyunun kodundan çıkarıldı.
 
-**Sürüm notu:** Bu rehber, isteğe bağlı hesap ile şikâyet/engelleme/koşul onayı olan sürüme göredir. Hesap özelliği `main`'de; şikâyet özelliği `claude/loving-dirac-w8zg18` dalında hazır. O da `main`'e girip yeni AAB üretilmeden formları gönderme.
+**Sürüm notu:** Bu rehber, isteğe bağlı hesap ile şikâyet/engelleme/koşul onayı olan sürüme göredir. İkisi de `main`'de; 26 Aralık 2026 07:32 (UTC) ve sonrasında üretilen AAB'yi kullan.
 
 **Kaynak notu:** Google'ın yardım sayfaları bu çalışma ortamından doğrudan açılamadı. Kurallar, yalnızca Google'ın resmi sitelerinde yapılan arama sonuçlarından alındı. "🔎" işaretli yerlerde konsoldaki yazı farklıysa konsola uy ya da bana sor.
 
@@ -12,7 +12,7 @@ Sırayla git, cevapları olduğu gibi gir. Cevaplar oyunun kodundan çıkarıld�
 
 | # | Konu | Neden | Kim |
 |---|---|---|---|
-| 1 | **Şikâyet et / engelle / koşul onayı yayına girmeli** | Google, başka kullanıcının adını ve fotoğrafını gösteren oyunlardan bunları istiyor ([kural](https://support.google.com/googleplay/android-developer/answer/9876937)). Yazıldı, `main`'e girmesi bekleniyor. | Oyun oturumu |
+| 1 | ~~Şikâyet et / engelle / koşul onayı~~ | Tamam, yayında. | – |
 | 2 | **Yeni kurallar Firebase'de yayınlanmalı** | Yayınlanmazsa şikâyetler sunucuya ulaşmaz. `firestore.rules` içeriğini Firebase konsolu → Firestore Database → Rules'a yapıştır → **Publish**. | Sen |
 | 3 | **Reklamlar test reklamı** | AAB'de Google'ın test kimliği var. Kapalı test için sorun değil, üretimden önce gerçek kimlikler girilmeli. | AdMob hesabını sen açacaksın |
 | 4 | **İletişim e-postası** | Play mağaza sayfasında zorunlu ve herkese görünür. Kişisel adresin yerine marka için ayrı bir adres aç. | Sen |
@@ -27,6 +27,8 @@ Sırayla git, cevapları olduğu gibi gir. Cevaplar oyunun kodundan çıkarıld�
 4. Kimliğini doğrula. Yeni kişisel hesaplarda ayrıca Play Console mobil uygulamasıyla gerçek bir Android telefon doğrulaması isteniyor.
 
 **Bilmen gereken:** Kişisel hesapta yasal adın, ülken ve geliştirici e-postan Google Play'de görünür. Uygulamadan para kazanıyorsan **açık adresin** de görünür ([kaynak](https://support.google.com/googleplay/android-developer/answer/13628312)). 🔎 Reklam gelirinin buna girip girmediğini hesap açarken ekrandaki yazıdan kontrol et. AB'de "tacir" (trader) sayılırsan telefon ve adres de gösterilebilir. Ev adresinin görünmesini istemiyorsan bu kararı hesap açmadan önce ver.
+
+**Satıcı beyanı (karar: Avrupa sonra):** Hesap kurulumunda sorulan satıcı statüsü **satıcı değil** olarak beyan edilir. Bu, hiçbir oyun Avrupa Ekonomik Alanı ve Birleşik Krallık'ta dağıtılmadığı sürece geçerlidir ([kaynak](https://support.google.com/googleplay/android-developer/answer/17594752)). O ülkeleri açmadan önce beyanı **satıcı** yap; o zaman adresin ve telefonun Google Play'de görünür. Karar hesaptaki bütün oyunları bağlar.
 
 ---
 
@@ -163,7 +165,7 @@ Ekran görüntüleri oyunun gerçek ekranlarıdır. Oyuncu adları ve turnuva li
 4. AAB'yi yükle (şikâyet özelliği `main`'e girdikten sonra üretilen dosyayı). Google girişi kullanılacaksa Play Console'daki **uygulama imzalama anahtarı SHA-1** değeri Firebase'e eklenmeli; yoksa Play'den kurulan oyunda Google girişi çalışmaz. Sürüm notu:
    `<tr-TR>İlk test sürümü.</tr-TR>`
 5. Test kullanıcıları: e-posta listesi oluştur, **15-18 kişi** ekle. En az 12 gerekiyor; ayrılan olabilir.
-6. Ülkeleri seç (en az test kullanıcılarının ülkeleri), incelemeye gönder.
+6. Ülkeleri seç (en az test kullanıcılarının ülkeleri), incelemeye gönder. **Seçme:** 27 AB ülkesi, İzlanda, Lihtenştayn, Norveç ve Birleşik Krallık (satıcı beyanı, bölüm 1). Aynı kural üretim sürümünde de geçerli; "tüm ülkeler"i seçme.
 7. Onaylanınca katılım bağlantısını gönder. Herkes bağlantıdan **katılmalı**, oyunu Play'den kurmalı ve ara ara oynamalı.
 
 **Kural:** En az 12 kişi **kesintisiz 14 gün** katılmış kalmalı. Çıkıp tekrar giren kişinin 14 günü baştan başlar ([kaynak](https://support.google.com/googleplay/android-developer/answer/14151465)).
