@@ -35,7 +35,7 @@ Online sıralama (Firebase, proje `kulego-81126`): Skorlar → Rekor / Ülke / D
 - Rakip 18 sn içinde bulunamazsa oyuncu **Bot** ile oynar; Bot maçları puan ve istatistik vermez.
 - Satıra dokununca oyuncunun istatistiği açılır: Dünya / Haftalık / Turnuva puanı, kazandığı, kaybettiği ve yarıda bıraktığı seriler. Sağ üstteki düğme kendi istatistiğini ve rakip listeni açar.
 - Ülke: telefonun bölgesinden gelir, Ayarlar → Ülke ile değişir.
-- Firebase konsolunda: Authentication → Sign-in method → **Anonymous** açık; Firestore Database (europe-west3) oluşturulmuş olmalı.
+- Firebase konsolunda: Authentication → Sign-in method → **Anonymous**, **Email/Password** ve **Google** açık; Firestore Database (europe-west3) oluşturulmuş olmalı.
 - Güvenlik kuralları `firestore.rules` dosyasındadır: Firestore Database → Rules sekmesine yapıştırıp **Publish**. Kurallar, iki oyuncunun bildirimleri uyuşmadan (ya da rakip seriyi bırakmadan) puan verilmesine izin vermez.
 - Ülke sıralaması için iki birleşik dizin gerekir (Firestore Database → Indexes → Composite → Create index):
   1. Collection ID `players`, kapsam Collection: `cc` Ascending, `pts` Descending.
@@ -48,3 +48,10 @@ Haftalık turnuva (menü → Turnuva): eleme usulü, en fazla 64 oyuncu.
 - İki oyuncu da sonucu bildirir: aynı bildirim kazananı belirler; tur sonunda tek bildirim varsa (rakip gelmedi ya da çıktı) bildiren geçer; ikisi de kendini kazanan bildirirse ikisi de elenir.
 - Turnuva puanı: kazanılan her tur 10 × tur numarası (1. tur 10, 2. tur 20…); bay geçişler puan vermez. Skorlar → Turnuva tablosunda görünür.
 - Zamanlama `firestore.rules` (tOff/tRound/tGrace) ve `index.html` (TOUR) içinde aynı olmalıdır.
+
+## Hesap (isteğe bağlı)
+
+- Ayarlar → Hesap: e-posta/şifre ya da Google. Misafir kimliği hesaba bağlanır, puan korunur. Var olan bir hesaba geçilirse telefondaki misafirin puanı onayla silinir.
+- Google girişi `index.html` içindeki `GID` (Firebase → Authentication → Google → Web client ID, gizli değildir) boşken görünmez. Android için Firebase'e `com.karamukdigital.kulego` uygulaması ve imza SHA-1'leri (yükleme anahtarı + Play App Signing anahtarı) eklenir; web için OAuth istemcisine `https://karamukdigital.github.io` JavaScript kaynağı eklenir.
+- Telefon başına tek sıralama hesabı: `devs/{cihaz kimliğinin SHA-256 özeti}` = `{u, g}`. Yalnızca Android'de ve istemci tarafında uygulanır; web'de cihaz kimliği yoktur.
+- Hesap silme sayfası: `delete.html` (Google Play "Veri silme" adresi).

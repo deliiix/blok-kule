@@ -56,7 +56,7 @@ let browser;
 const URL0 = `http://127.0.0.1:${WEB_PORT}/index.html`;
 async function open(opt = {}) {
   const ctx = await browser.newContext({ locale: opt.locale || 'tr-TR', viewport: opt.viewport || { width: 375, height: 740 }, hasTouch: !!opt.touch });
-  if (opt.fb) await ctx.addInitScript(`window.__FBH=${JSON.stringify({ ...FBH, ...(opt.tour ? { tour: opt.tour } : {}) })}`);
+  if (opt.fb) await ctx.addInitScript(`window.__FBH=${JSON.stringify({ ...FBH, ...(opt.gid ? { gid: opt.gid } : {}), ...(opt.tour ? { tour: opt.tour } : {}) })}`);
   if (opt.init) await ctx.addInitScript(opt.init);
   if (opt.peer) await ctx.addInitScript(`window.__PEER={host:'127.0.0.1',port:${PEER_PORT},path:'/',secure:false,debug:0}`);
   const page = await ctx.newPage();
@@ -438,7 +438,7 @@ for (const vp of [[320, 568], [360, 800], [412, 915], [768, 1024]]) {
   test(`ekran ${vp[0]}x${vp[1]}: hiçbir ekranda taşma yok`, async () => {
     const p = await open({ viewport: { width: vp[0], height: vp[1] } });
     const bad = [];
-    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pen', 'pause', 'result', 'tour', 'stats']) {
+    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pen', 'pause', 'result', 'tour', 'stats', 'acc']) {
       await ev(p, id === 'stats' ? `openStats('',null)` : `netStop();show('${id}')`); if (id === 'online') await ev(p, 'netStop()');
       const o = await p.evaluate(w => [...document.querySelectorAll('.scr.on *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > w + 1).length, vp[0]);
       if (o) bad.push(id);
@@ -833,6 +833,76 @@ test('online seri sıralamaya işlenir (blok + 10), Ülke/Dünya listesinde ve i
   await ev(win, `show('settings')`); await win.click('#t-wipe'); await win.click('#t-wipe');
   for (let i = 0; i < 30; i++) { if ((await fsCall(viewer, '/players/' + uid)).status === 404) break; await win.waitForTimeout(500); if (i === 29) throw new Error('kayıt silinmedi'); }
   for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+// ---------- optional account (email / Google), one ranking account per phone ----------
+const PHONE = (h, sub) => `window.KulegoNative={adReady:()=>false,adPrivacyNeeded:()=>false,remind(){},deviceId:()=>'${h.repeat(64)}',
+  googleSignIn:()=>setTimeout(()=>window.kulegoGoogle(${sub ? `JSON.stringify({sub:'${sub}',email:'${sub}@example.com',email_verified:true})` : "''"}),50)}`;
+const seed = (uid, pts) => fetch(DOCS + '/players/' + uid, { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: { n: { stringValue: 'M' }, av: { stringValue: 'm' }, cc: { stringValue: '' }, pts: { integerValue: String(pts) }, last: { stringValue: 'x' } } }) });
+const admin = p => fetch(DOCS + '/' + p, { headers: { authorization: 'Bearer owner' } }).then(async r => r.ok ? r.json() : null);
+const accFill = async (p, em, pw) => { await p.fill('#ac-em', em); await p.fill('#ac-pw', pw); };
+const uidOf = p => ev(p, `store.get('fb',{}).uid`);
+const mail = () => 'a' + Date.now() + Math.floor(Math.random() * 1e6) + '@example.com';
+
+test('hesap (e-posta): misafir puanı hesaba bağlanır, yeni telefonda geri gelir, hatalar anlatılır, şifreyle silinir', async () => {
+  await startEmu(); const em = mail(), h1 = 'a', h2 = 'b';
+  const A = await open({ fb: true, init: PHONE(h1) });
+  await ev(A, 'fbAuth()'); const uid = await uidOf(A); await seed(uid, 40);
+  await ev(A, `show('settings')`); await A.click('#t-acc');
+  if (await A.isVisible('#b-acg') || await A.isVisible('#ac-user')) throw new Error('kimlik yokken Google düğmesi / çıkış görünüyor');
+  await A.click('#b-acnew'); if (!/Geçerli/.test(await A.textContent('#ac-msg'))) throw new Error('boş e-posta');
+  await accFill(A, em, 'kisa'); await A.click('#b-acnew'); await until(A, `/en az 8/.test($('#ac-msg').textContent)`);
+  await accFill(A, em, 'Kulego-123'); await A.click('#b-acnew'); await until(A, `linked()&&/Giriş yapıldı/.test($('#ac-msg').textContent)`);
+  if (await uidOf(A) !== uid) throw new Error('hesap değişti, puan kayboldu');
+  await until(A, `fsGet('devs/'+devId()).then(d=>!!d&&d.u==='${uid}'&&d.g===false)`);
+  await A.reload(); await A.waitForSelector('#s-splash.on'); await ev(A, 'fbAuth()'); if (!await ev(A, 'linked()') || await uidOf(A) !== uid) throw new Error('yeniden açılışta oturum yok');
+
+  const B = await open({ fb: true, init: PHONE(h2) });   // the new phone, whose guest has points of its own
+  await ev(B, 'fbAuth()'); const guest = await uidOf(B); await seed(guest, 7); await ev(B, `show('acc')`);
+  await accFill(B, em, 'Kulego-123'); await B.click('#b-acnew'); await until(B, `/hesap var/.test($('#ac-msg').textContent)`);
+  await accFill(B, em, 'yanlis-sifre'); await B.click('#b-acin'); await until(B, `/yanlış/.test($('#ac-msg').textContent)`);
+  await accFill(B, em, 'Kulego-123'); await B.click('#b-acin'); await until(B, `accMode==='ask'&&/7/.test($('#ac-msg').textContent)`);
+  await B.click('#b-acno'); if (await uidOf(B) !== guest || !await admin('players/' + guest)) throw new Error('iptal misafiri bozdu');
+  await accFill(B, em, 'Kulego-123'); await B.click('#b-acin'); await until(B, `accMode==='ask'`); await B.click('#b-acgo');
+  await until(B, `linked()&&accMode===''`); if (await uidOf(B) !== uid) throw new Error('yanlış hesap');
+  if (await admin('players/' + guest)) throw new Error('misafir kaydı kaldı');
+  if ((await ev(B, `fsGet('players/${uid}')`)).pts !== 40) throw new Error('puan gelmedi');
+
+  await ev(B, `show('settings')`); await B.click('#t-wipe'); await until(B, `screen==='acc'&&accMode==='all'`);   // delete my data asks for the password
+  await B.fill('#ac-pw', 'yanlis-sifre'); await B.click('#b-acgo'); await until(B, `/yanlış/.test($('#ac-msg').textContent)`);
+  if (!await admin('players/' + uid)) throw new Error('yanlış şifreyle silindi');
+  await B.fill('#ac-pw', 'Kulego-123'); await B.click('#b-acgo'); await until(B, `!linked()&&!store.get('fb',null)`);
+  if (await admin('players/' + uid) || await admin('devs/' + h2.repeat(64))) throw new Error('kayıt kaldı');
+  await ev(B, `show('acc')`); await accFill(B, em, 'Kulego-123'); await B.click('#b-acin'); await until(B, `/yanlış/.test($('#ac-msg').textContent)`);
+  for (const p of [A, B]) if (p.errors.length || p.external.length) throw new Error([...p.errors, ...p.external].join('; '));
+});
+
+test('hesap (Google, sahte uygulama köprüsü): misafir bağlanır, var olan hesaba geçilir, vazgeçince bir şey olmaz, silinir', async () => {
+  await startEmu(); const sub = 'g' + Date.now();
+  const A = await open({ fb: true, gid: 'test', init: PHONE('c', sub) }); await ev(A, 'fbAuth()'); const uid = await uidOf(A);
+  await ev(A, `show('acc')`); await A.click('#b-acg'); await until(A, `linked()&&accMode===''&&!accBusy`); if (await uidOf(A) !== uid) throw new Error('misafir bağlanmadı');
+  const B = await open({ fb: true, gid: 'test', init: PHONE('d', sub) }); await ev(B, 'fbAuth()'); await ev(B, `show('acc')`);
+  await ev(B, `kulegoGoogle('')`); if (await ev(B, 'linked()') || await ev(B, `$('#ac-msg').classList.contains('err')`)) throw new Error('vazgeçme');
+  await B.click('#b-acg'); await until(B, `linked()&&!accBusy`); if (await uidOf(B) !== uid) throw new Error('aynı hesap değil');
+  await B.click('#b-acdel'); await B.click('#b-acg'); await until(B, `!store.get('fb',null)&&!accBusy`);
+  for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+test('telefon başına tek sıralama hesabı: misafirin yerine geçilir, hesabın yerine geçilmez, kurallar başkasını engeller', async () => {
+  await startEmu(); const id = 'e'.repeat(64);
+  const A = await open({ fb: true, init: PHONE('e') });
+  const ok = () => ev(A, 'fbAuth().then(devOk)');
+  if (!await ok()) throw new Error('ilk misafir'); await ev(A, 'fbForget()'); if (!await ok()) throw new Error('yeniden kurulumdaki misafir puan alamıyor');
+  await ev(A, `show('acc')`); await accFill(A, mail(), 'Kulego-123'); await A.click('#b-acnew'); await until(A, 'linked()&&!accBusy'); const own = await uidOf(A);
+  await until(A, `fsGet('devs/${id}').then(d=>d.g===false)`);
+  await A.click('#b-acout'); await until(A, `!linked()`); if (await ok()) throw new Error('çıkış yapınca misafir puan alıyor');
+  await ev(A, `show('acc')`); await until(A, `/başka/.test($('#ac-msg').textContent)`);
+  const X = await fbUser(), put = (u, g, pre) => commit(X, [W('devs/' + id, { u, g }, pre)]);
+  if ((await put(X.uid, true, { exists: true })).ok) throw new Error('başkası telefonu aldı');
+  if ((await commit(X, [W('devs/' + 'f'.repeat(64), { u: X.uid, g: false }, { exists: false })])).ok) throw new Error('misafir kendini hesap gösterdi');
+  if ((await commit(X, [W('devs/' + 'f'.repeat(64), { u: own, g: true }, { exists: false })])).ok) throw new Error('başkası adına kayıt');
+  if ((await admin('devs/' + id)).fields.u.stringValue !== own) throw new Error('sahip değişti');
+  if (A.errors.length) throw new Error(A.errors.join('; '));
 });
 
 test('online seriyi yarıda bırakan: rakip kazanır, yarıda bırakma raporu sıraya girer', async () => {

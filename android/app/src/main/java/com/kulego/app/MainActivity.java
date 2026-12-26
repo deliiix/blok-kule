@@ -144,6 +144,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void adPrivacy() { runOnUiThread(() -> ads.privacy()); }
 
+        /** Google account picker; the ID token goes to window.kulegoGoogle ('' = cancelled, null = failed). */
+        @JavascriptInterface
+        public void googleSignIn(String webClientId) {
+            runOnUiThread(() -> GoogleLogin.start(MainActivity.this, webClientId, webRef));
+        }
+
+        /** One-way hash of the device id, so that one phone has one ranking account. */
+        @JavascriptInterface
+        public String deviceId() { return GoogleLogin.deviceHash(getApplicationContext()); }
+
         @JavascriptInterface
         public void askNotify() {
             if (Build.VERSION.SDK_INT < 33) return;

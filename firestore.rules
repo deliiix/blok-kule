@@ -58,6 +58,17 @@ service cloud.firestore {
         && request.resource.data.n <= 3;
     }
 
+    // One ranking account per phone: h = SHA-256 of the Android device id, u = owner, g = the owner is a guest.
+    // A guest owner can be replaced (a reinstall makes a new guest); a signed-in owner keeps the phone.
+    function devNew() { return request.resource.data.keys().hasOnly(['u', 'g']) && request.resource.data.u == me()
+      && request.resource.data.g == (request.auth.token.firebase.identities.size() == 0); }
+    match /devs/{h} {
+      allow get: if signed();
+      allow create: if signed() && h.matches('^[a-f0-9]{64}$') && devNew();
+      allow update: if signed() && devNew() && (resource.data.u == me() || resource.data.g == true);
+      allow delete: if signed() && resource.data.u == me();
+    }
+
     // ---- weekly knockout tournament ----
     // Tournament w starts on Saturday 20:00 Turkey time of week w; round r runs [start + r*round, start + (r+1)*round).
     // The bracket is drawn the same way by every phone from the entry list, which is frozen at the start.
