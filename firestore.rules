@@ -69,6 +69,22 @@ service cloud.firestore {
       allow delete: if signed() && resource.data.u == me();
     }
 
+    // ---- moderation ----
+    // Players only write reports (one per player and reason) and never read them: review them in the console.
+    // To close online play for someone, add an empty document bans/{uid} in the console.
+    function banned() { return exists(/databases/$(db)/documents/bans/$(me())); }
+    match /bans/{uid} { allow get: if signed() && uid == me(); }
+    match /reports/{id} {
+      allow create: if signed() && request.resource.data.keys().hasOnly(['by', 'u', 'n', 'r', 'ph', 't'])
+        && request.resource.data.by == me() && request.resource.data.u is string && request.resource.data.u != me()
+        && request.resource.data.u.matches('^[A-Za-z0-9]{6,128}$') && request.resource.data.r in ['name', 'photo', 'cheat', 'other']
+        && id == me() + '_' + request.resource.data.u + '_' + request.resource.data.r
+        && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 16
+        && request.resource.data.ph is string && request.resource.data.ph.size() <= 20000
+        && (request.resource.data.ph == '' || (request.resource.data.r == 'photo' && request.resource.data.ph.matches('^data:image/.*')))
+        && request.resource.data.t == request.time;
+    }
+
     // ---- weekly knockout tournament ----
     // Tournament w starts on Saturday 20:00 Turkey time of week w; round r runs [start + r*round, start + (r+1)*round).
     // The bracket is drawn the same way by every phone from the entry list, which is frozen at the start.
@@ -81,7 +97,7 @@ service cloud.firestore {
     match /tours/{w}/e/{uid} {
       allow read: if signed();
       // sign up during the week before the start (at most 8 days ahead)
-      allow create: if signed() && uid == me() && w.matches('^[0-9]{1,6}$') && now() < tS(w) && tS(w) - now() < 691200000
+      allow create: if signed() && !banned() && uid == me() && w.matches('^[0-9]{1,6}$') && now() < tS(w) && tS(w) - now() < 691200000
         && prof(request.resource.data) && request.resource.data.keys().hasOnly(['n', 'av', 't'])
         && request.resource.data.t == request.time;
       allow delete: if signed() && uid == me() && now() < tS(w);
@@ -151,7 +167,7 @@ service cloud.firestore {
       && exists(/databases/$(db)/documents/matches/$(id)/j/$(foe(m))); }
     match /matches/{id} {
       allow read: if signed() && (resource.data.c == true || me() in [resource.data.a, resource.data.b]);
-      allow create: if signed() && id.matches('^[A-Za-z0-9]{20}$')
+      allow create: if signed() && !banned() && id.matches('^[A-Za-z0-9]{20}$')
         && request.resource.data.keys().hasOnly(['a', 'b', 'c', 't'])
         && request.resource.data.a == me() && request.resource.data.b is string
         && request.resource.data.b != me() && request.resource.data.c == false && request.resource.data.t == request.time;

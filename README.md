@@ -55,3 +55,9 @@ Haftalık turnuva (menü → Turnuva): eleme usulü, en fazla 64 oyuncu.
 - Google girişi `index.html` içindeki `GID` (Firebase → Authentication → Google → Web client ID, gizli değildir) boşken görünmez. Android için Firebase'e `com.karamukdigital.kulego` uygulaması ve imza SHA-1'leri (yükleme anahtarı + Play App Signing anahtarı) eklenir; web için OAuth istemcisine `https://karamukdigital.github.io` JavaScript kaynağı eklenir.
 - Telefon başına tek sıralama hesabı: `devs/{cihaz kimliğinin SHA-256 özeti}` = `{u, g}`. Yalnızca Android'de ve istemci tarafında uygulanır; web'de cihaz kimliği yoktur.
 - Hesap silme sayfası: `delete.html` (Google Play "Veri silme" adresi).
+
+## Şikâyet, engelleme ve yasaklama
+
+- Online oyuna ilk girişte kurallar onaylanır (`terms.html`). Engellenenler yalnızca telefonda tutulur (`bk_blk`).
+- Şikâyetler: Firebase konsolu → Firestore → `reports`. Alanlar: `by` şikâyet eden, `u` şikâyet edilen, `n` adı, `r` sebep (name/photo/cheat/other), `ph` şikâyet edilen fotoğraf (kopyalayıp tarayıcı adres çubuğuna yapıştırınca görünür), `t` zaman.
+- Yasaklama: aynı yerde `bans` koleksiyonuna, belge kimliği şikâyet edilenin `u` değeri olan boş bir belge ekle. Uygunsuz ad için `players`, `weeks/{hafta}/p` ve `tp` altındaki aynı kimlikli belgeleri sil. Belgeyi silince yasak kalkar.

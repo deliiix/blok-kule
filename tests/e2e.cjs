@@ -68,6 +68,7 @@ async function open(opt = {}) {
     if (u.hostname === '127.0.0.1' || u.protocol === 'data:' || u.protocol === 'blob:') return r.continue();
     page.external.push(u.href); return r.abort();
   });
+  if (!opt.askTerms) await ctx.addInitScript(`localStorage.setItem('bk_terms','1')`);   // the online rules are already accepted
   if (opt.storage) await ctx.addInitScript(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, opt.storage);
   await page.goto(URL0);
   await page.waitForSelector('#s-splash.on', { timeout: 30000 });
@@ -438,7 +439,7 @@ for (const vp of [[320, 568], [360, 800], [412, 915], [768, 1024]]) {
   test(`ekran ${vp[0]}x${vp[1]}: hiçbir ekranda taşma yok`, async () => {
     const p = await open({ viewport: { width: vp[0], height: vp[1] } });
     const bad = [];
-    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pen', 'pause', 'result', 'tour', 'stats', 'acc']) {
+    for (const id of ['splash', 'menu', 'single', 'multi', 'online', 'room', 'settings', 'scores', 'help', 'hand', 'pen', 'pause', 'result', 'tour', 'stats', 'acc', 'rules', 'rep']) {
       await ev(p, id === 'stats' ? `openStats('',null)` : `netStop();show('${id}')`); if (id === 'online') await ev(p, 'netStop()');
       const o = await p.evaluate(w => [...document.querySelectorAll('.scr.on *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > w + 1).length, vp[0]);
       if (o) bad.push(id);
@@ -888,6 +889,82 @@ test('hesap (Google, sahte uygulama köprüsü): misafir bağlanır, var olan he
   for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
 });
 
+// ---------- online rules, report, block ----------
+test('online kuralları: ilk girişte bir kez sorulur, iptal menüde bırakır, geri tuşu kapatır', async () => {
+  const p = await open({ askTerms: true, init: 'window.__BOT_WAIT=600000' });
+  await ev(p, `show('menu')`); await p.click('[data-go="online"]');
+  if (!await p.isVisible('#b-rulok') || await screen(p) !== 'menu') throw new Error('kurallar sorulmadı');
+  await p.click('#b-rulno'); if (await p.isVisible('#s-rules') || await screen(p) !== 'menu') throw new Error('iptal');
+  await ev(p, `show('multi')`); await p.click('[data-go="room"]'); await ev(p, 'kulegoBack()');
+  if (await p.isVisible('#s-rules') || await screen(p) !== 'multi' || await ev(p, `store.get('terms',0)`)) throw new Error('geri tuşu');
+  await p.click('[data-go="room"]'); await p.click('#b-rulok'); if (await screen(p) !== 'room') throw new Error('kabul');
+  await ev(p, 'toMenu()'); await p.click('[data-go="online"]'); if (await screen(p) !== 'online' || await p.isVisible('#s-rules')) throw new Error('ikinci kez soruldu');
+  if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+test('şikâyet ve engelleme: rapor sunucuya düşer, ad ve fotoğraf gizlenir, yeniden eşleşilmez, engel kaldırılır', async () => {
+  await startEmu(); await startPeer();
+  const set = (n, ph) => ({ bk_set: JSON.stringify({ name: n, av: ph ? 'photo' : 'm', photo: ph || '', cc: 'TR' }) });
+  const wait = 'window.__BOT_WAIT=9000';
+  const A = await open({ fb: true, peer: true, init: wait, storage: set('Ayşe') }), B = await open({ fb: true, peer: true, init: wait, storage: set('KötüAd', PNG) });
+  const go = async () => { await ev(A, `show('online')`); await A.waitForTimeout(1500); await ev(B, `show('online')`); };
+  await go(); for (const p of [A, B]) await until(p, `mode==='net'&&screen==='game'`, 20000);
+  const a = await uidOf(A), b = await uidOf(B);
+  await ev(A, `gameOver('fall')`).catch(() => {}); await until(A, `screen==='result'`, 15000);
+  if (!/KötüAd/.test(await A.textContent('#rs') + await A.textContent('#rr')) && await ev(A, 'pname(1-netMe)') !== 'KötüAd') throw new Error('rakip adı');
+  await A.click('#result .brep'); if (await A.textContent('#rp-n') !== 'KötüAd' || !await A.isVisible('#rp-av img')) throw new Error('şikâyet ekranı');
+  await A.click('[data-r="photo"]'); await until(A, `/alındı/.test($('#rp-msg').textContent)`);
+  const d = (await admin(`reports/${a}_${b}_photo`)).fields;
+  if (d.by.stringValue !== a || d.u.stringValue !== b || d.n.stringValue !== 'KötüAd' || d.ph.stringValue !== PNG || !d.t.timestampValue) throw new Error('rapor: ' + JSON.stringify(d));
+  await A.click('#b-repx'); await A.click('#result .brep'); await A.click('[data-r="photo"]'); await until(A, `/alındı/.test($('#rp-msg').textContent)`);   // twice: still fine
+  await A.click('#b-blk'); if (await A.isVisible('#rp-av img') || await ev(A, `net.opp.ph||/KötüAd/.test($('#result').textContent+$('#rp-n').textContent)`)) throw new Error('ad/fotoğraf gizlenmedi');
+  await A.click('#b-repx');
+  // neither side order brings them together again: both end up with the Bot, without points or a "left" result
+  for (const [x, y] of [[A, B], [B, A]]) {
+    for (const p of [A, B]) await ev(p, 'toMenu()'); await ev(x, `show('online')`); await x.waitForTimeout(1500); await ev(y, `show('online')`);
+    for (const p of [A, B]) { await until(p, `screen==='game'`, 25000); if (await ev(p, 'mode') !== 'bot') throw new Error('engellenenle eşleşti'); }
+  }
+  // tables hide the name; the settings row lifts the block
+  await seed(b, 5); await ev(A, `toMenu();scTab='a';scPer='a';show('scores')`); await until(A, `/Engellenen/.test($('#sc-list').textContent)`);
+  await ev(A, `show('settings')`); await A.click('#t-blk'); await A.click('#rp-list button');
+  if (await A.isVisible('#s-rep') || await A.isVisible('#r-blk') || await ev(A, `isBlk('${b}')`)) throw new Error('engel kalkmadı');
+  await ev(A, 'toMenu()'); await ev(B, 'toMenu()'); await go(); for (const p of [A, B]) await until(p, `mode==='net'&&screen==='game'`, 20000);
+  for (const p of [A, B]) if (p.errors.length) throw new Error(p.errors.join('; '));
+});
+
+test('oda: engellenen oyuncuyla maç başlamaz (iki yönde)', async () => {
+  await startEmu(); await startPeer();
+  const A = await open({ fb: true, peer: true }), B = await open({ fb: true, peer: true });
+  for (const p of [A, B]) await ev(p, 'fbAuth()'); const a = await uidOf(A);
+  await ev(B, `setBlk({u:'${a}',n:'x'},true)`);
+  for (const [h, g] of [[A, B], [B, A]]) {
+    await ev(h, `show('room')`); await h.click('#b-mkroom'); await until(h, `/^\\d{4}$/.test($('#rm-show').textContent)`, 10000);
+    await ev(g, `show('room')`); await g.fill('#rm-code', await h.textContent('#rm-show')); await g.click('#b-join');
+    await until(B, `/engelledin/.test($('#rm-msg').textContent)`, 15000); await until(A, `/koptu|kesildi/i.test($('#rm-msg').textContent)`, 15000);
+    if (await screen(A) !== 'room' || await screen(B) !== 'room') throw new Error('maç başladı');
+  }
+});
+
+test('moderasyon kuralları: rapor yalnız kendi adına yazılır, okunmaz; yasaklı oyuncu online oynayamaz', async () => {
+  await startEmu(); await startPeer(); const u = await fbUser(), v = await fbUser();
+  const R = (o, id) => commit(u, [{ ...W('reports/' + (id || `${u.uid}_${v.uid}_name`), { by: u.uid, u: v.uid, n: 'X', r: 'name', ph: '', ...o }, { exists: false }), updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] }]);
+  await mustF('başkası adına', await R({ by: v.uid }), false);
+  await mustF('yanlış kimlik', await R({}, 'x'.repeat(20)), false);
+  await mustF('sebep', await R({ r: 'xx' }, `${u.uid}_${v.uid}_xx`), false);
+  await mustF('fotoğraf yalnız fotoğraf şikâyetinde', await R({ ph: PNG }), false);
+  await mustF('kendini', await R({ u: u.uid }, `${u.uid}_${u.uid}_name`), false);
+  await mustF('geçerli', await R({}), true);
+  if (await getDoc(u, `reports/${u.uid}_${v.uid}_name`) || await getDoc(v, `reports/${u.uid}_${v.uid}_name`)) throw new Error('rapor okunabiliyor');
+  await mustF('yasağı kendisi yazamaz', await commit(u, [W('bans/' + v.uid, {})]), false);
+  await mustF('yasaksız maç', await mkMatch(u, rid(), v.uid), true);
+  const A = await open({ fb: true, peer: true, init: 'window.__BOT_WAIT=60000' }); await ev(A, 'fbAuth()'); const a = await uidOf(A);
+  for (const x of [u.uid, a]) await fetch(DOCS + '/bans/' + x, { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: '{}' });
+  await mustF('yasaklı maç', await mkMatch(u, rid(), v.uid), false);
+  await ev(A, `show('online')`); await until(A, `screen==='menu'&&/kapatıldı/.test($('#toast').textContent)`);
+  if (A.errors.length) throw new Error(A.errors.join('; '));
+});
+
 test('telefon başına tek sıralama hesabı: misafirin yerine geçilir, hesabın yerine geçilmez, kurallar başkasını engeller', async () => {
   await startEmu(); const id = 'e'.repeat(64);
   const A = await open({ fb: true, init: PHONE('e') });
@@ -1066,11 +1143,13 @@ test('turnuva: hatırlatma kurulur, maç saatinde ekran kendiliğinden açılır
 // ---------- runner ----------
 (async () => {
   const filter = process.argv[2] || '';
+  const shard = process.env.SHARD ? process.env.SHARD.split('/').map(Number) : null;   // SHARD=1/3: every third test, for parallel CI jobs
   const web = await startWeb();
   browser = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] });
   let fail = 0, n = 0;
   for (const t of tests) {
     if (filter && !t.name.includes(filter)) continue;
+    if (shard && tests.indexOf(t) % shard[1] !== shard[0] - 1) continue;
     n++; const t0 = Date.now();
     try {
       await Promise.race([t.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('test zaman aşımı')), 120000))]);
