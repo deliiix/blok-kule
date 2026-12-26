@@ -2,7 +2,7 @@
 
 Sırayla git, cevapları olduğu gibi gir. Cevaplar oyunun kodundan çıkarıldı.
 
-**Sürüm notu:** Bu rehber, isteğe bağlı hesap özelliği olan sürüme göredir (`claude/loving-dirac-w8zg18` dalı). O dal `main`'e girip yeni AAB üretilmeden formları gönderme; 24 numaralı ve daha eski derlemelerde bu özellik yok.
+**Sürüm notu:** Bu rehber, isteğe bağlı hesap ile şikâyet/engelleme/koşul onayı olan sürüme göredir. Hesap özelliği `main`'de; şikâyet özelliği `claude/loving-dirac-w8zg18` dalında hazır. O da `main`'e girip yeni AAB üretilmeden formları gönderme.
 
 **Kaynak notu:** Google'ın yardım sayfaları bu çalışma ortamından doğrudan açılamadı. Kurallar, yalnızca Google'ın resmi sitelerinde yapılan arama sonuçlarından alındı. "🔎" işaretli yerlerde konsoldaki yazı farklıysa konsola uy ya da bana sor.
 
@@ -12,8 +12,8 @@ Sırayla git, cevapları olduğu gibi gir. Cevaplar oyunun kodundan çıkarıld�
 
 | # | Konu | Neden | Kim |
 |---|---|---|---|
-| 1 | **Şikâyet et / engelle / kullanım koşulu yok** | Online oyunda rakibin takma adı ve fotoğrafı görünüyor. Google, başka kullanıcının içeriğini gösteren uygulamalardan koşulların kabulünü, uygulama içi şikâyeti ve engellemeyi istiyor ([kural](https://support.google.com/googleplay/android-developer/answer/9876937)). Oyunda bunlar yok; ret sebebi olabilir. | Kod değişikliği, senin onayınla |
-| 2 | **Hesap özelliği yayına girmeli** | Yeni gizlilik metni ve hesap silme sayfası da onunla açılacak. | Oyun oturumu |
+| 1 | **Şikâyet et / engelle / koşul onayı yayına girmeli** | Google, başka kullanıcının adını ve fotoğrafını gösteren oyunlardan bunları istiyor ([kural](https://support.google.com/googleplay/android-developer/answer/9876937)). Yazıldı, `main`'e girmesi bekleniyor. | Oyun oturumu |
+| 2 | **Yeni kurallar Firebase'de yayınlanmalı** | Yayınlanmazsa şikâyetler sunucuya ulaşmaz. `firestore.rules` içeriğini Firebase konsolu → Firestore Database → Rules'a yapıştır → **Publish**. | Sen |
 | 3 | **Reklamlar test reklamı** | AAB'de Google'ın test kimliği var. Kapalı test için sorun değil, üretimden önce gerçek kimlikler girilmeli. | AdMob hesabını sen açacaksın |
 | 4 | **İletişim e-postası** | Play mağaza sayfasında zorunlu ve herkese görünür. Kişisel adresin yerine marka için ayrı bir adres aç. | Sen |
 
@@ -88,7 +88,7 @@ E-posta: marka e-postan. Kategori: **Oyun**. 🔎 Soruların yazısı biraz fark
 | Kullanıcılar etkileşime girebiliyor ya da içerik paylaşabiliyor mu? | **Evet** | Online rakibe takma ad ve seçilirse fotoğraf gider; sıralamada ad görünür. Sohbet yok |
 | Kullanıcının konumu diğer kullanıcılarla paylaşılıyor mu? | **Hayır** | GPS yok. Sıralamadaki ülke, telefonun bölge ayarından gelir ve elle değiştirilebilir |
 | Uygulama içi dijital ürün satışı var mı? | Hayır | Satın alma yok |
-| İçerik denetimi / şikâyet / engelleme var mı? (sorulursa) | **Hayır** | Bölüm 0, madde 1 eklenirse Evet olur |
+| İçerik denetimi / şikâyet / engelleme var mı? (sorulursa) | **Evet** | Online oyundan önce koşul onayı; duraklat, sonuç ve istatistik ekranında Şikâyet Et / Engelle. Şikâyetleri sen Firebase konsolundan incelersin (bölüm 8b) |
 
 ### 3.7 Diğer beyanlar
 Haber uygulaması, sağlık, finans, devlet uygulaması → **Hayır / hiçbiri**.
@@ -104,9 +104,9 @@ Haber uygulaması, sağlık, finans, devlet uygulaması → **Hayır / hiçbiri*
 |---|---|
 | Uygulama kullanıcı verisi topluyor ya da paylaşıyor mu? | **Evet** |
 | Veriler aktarılırken şifreleniyor mu? | **Evet** (HTTPS ve şifreli WebRTC; şifresiz bağlantı kapalı) |
-| Hesap oluşturma yöntemi | **Kullanıcı adı ve şifre** (e-posta + şifre). Google girişi açılınca **OAuth**'u da işaretle; şu an kodda Google istemci kimliği boş olduğu için düğme görünmüyor |
+| Hesap oluşturma yöntemi | **Kullanıcı adı ve şifre** (e-posta + şifre) ve **OAuth** (Google ile giriş) |
 | Hesap silme adresi | `https://karamukdigital.github.io/blok-kule/delete.html` (göndermeden önce açıldığını kontrol et) |
-| Kullanıcı verilerinin silinmesini isteyebiliyor mu? | **Evet**, aynı adres. Uygulamada: Ayarlar → Hesap → Hesabı Sil, girişsiz oyuncu için Gizlilik → Verilerimi Sil. Bitmiş maç sonuçları rastgele kimlikle kalıyor; silme sayfası bunu açıkça yazıyor |
+| Kullanıcı verilerinin silinmesini isteyebiliyor mu? | **Evet**, aynı adres. Uygulamada: Ayarlar → Hesap → Hesabı Sil, girişsiz oyuncu için Gizlilik → Verilerimi Sil. Bitmiş maç sonuçları rastgele kimlikle kalıyor; silme sayfası bunu açıkça yazıyor. Şikâyet kayıtları da silinmez; gizlilik metni bunu yazıyor |
 
 **Veri türleri** (listede olmayan her şey: Hayır)
 
@@ -116,15 +116,15 @@ Haber uygulaması, sağlık, finans, devlet uygulaması → **Hayır / hiçbiri*
 | Kişisel bilgiler → **E-posta adresi** | Evet | Hayır | İsteğe bağlı | Hesap yönetimi | Yalnızca giriş yapanlar (Firebase Authentication) |
 | Kişisel bilgiler → **Kullanıcı kimlikleri** | Evet | Hayır | İsteğe bağlı | Uygulama işlevi, Hesap yönetimi | Firebase kimliği, yalnızca online bölümlerde ve hesapta |
 | Konum → **Yaklaşık konum** | Evet | Evet | Zorunlu | Reklam, Analiz, Dolandırıcılık önleme; Uygulama işlevi | AdMob IP'den tahmin eder; ülke sıralaması |
-| Fotoğraf ve video → **Fotoğraflar** | Evet, **geçici işleniyor** | Hayır | İsteğe bağlı | Uygulama işlevi | 96×96 profil fotoğrafı doğrudan rakibe gider, sunucuda saklanmaz |
+| Fotoğraf ve video → **Fotoğraflar** | Evet (geçici **değil**) | Hayır | İsteğe bağlı | Uygulama işlevi; Dolandırıcılık önleme, güvenlik ve uyumluluk | 96×96 profil fotoğrafı doğrudan rakibe gider. Rakip fotoğrafı şikâyet ederse bir kopyası incelenmek üzere Firestore'da saklanır |
 | Uygulama etkinliği → **Uygulama etkileşimleri** | Evet | Evet | Zorunlu | Reklam, Analiz, Dolandırıcılık önleme | AdMob |
-| Uygulama etkinliği → **Diğer işlemler** | Evet | Hayır | İsteğe bağlı | Uygulama işlevi | Online maç sonuçları, puan, turnuva kaydı |
+| Uygulama etkinliği → **Diğer işlemler** | Evet | Hayır | İsteğe bağlı | Uygulama işlevi; Dolandırıcılık önleme, güvenlik ve uyumluluk | Online maç sonuçları, puan, turnuva kaydı, şikâyet kayıtları |
 | Uygulama bilgileri ve performans → **Kilitlenme günlükleri** ve **Teşhis** | Evet | Evet | Zorunlu | Reklam, Analiz, Dolandırıcılık önleme | AdMob |
 | Cihaz veya diğer kimlikler | Evet | Evet | Zorunlu | Reklam, Analiz, Dolandırıcılık önleme | Reklam kimliği (AdMob, paylaşılır). Cihaz kimliğinin SHA-256 özeti (Firestore, yalnızca hile önleme, paylaşılmaz) |
 
 - AdMob satırları Google'ın kendi [AdMob veri açıklamasına](https://developers.google.com/admob/android/privacy/play-data-disclosure) dayanır. Uygulama 24.4.0 sürümünü kullanıyor; o sayfa en yeni sürümü anlatır.
 - Takma ad ve puanın sıralamada görünmesi "paylaşım" sayılmadı: kullanıcı online bölüme kendi giriyor ve sunucu (Firebase) bizim adımıza çalışıyor. Google bu iki durumu paylaşım dışında tutuyor ([kaynak](https://support.google.com/googleplay/android-developer/answer/10787469)).
-- Fotoğraf sunucuya hiç uğramıyor. Yine de telefondan çıktığı için beyan etmek daha güvenli.
+- Fotoğraf yalnızca şikâyet edilirse sunucuda saklanır. Bu yüzden "geçici olarak işleniyor" işaretlenmez.
 
 ---
 
@@ -160,7 +160,7 @@ Ekran görüntüleri oyunun gerçek ekranlarıdır. Oyuncu adları ve turnuva li
 1. İndir: https://github.com/karamukdigital/blok-kule/releases/download/apk/Kulego.aab
 2. **Test etme ve yayınlama → Test → Kapalı test** → yeni kanal → sürüm oluştur.
 3. **Play App Signing** açık kalsın (varsayılan: anahtarı Google oluşturur). Senin yükleme anahtarın zaten ayarlı, başka bir şey yapma.
-4. AAB'yi yükle (hesap özelliği `main`'e girdikten sonra üretilen dosyayı). Google girişi kullanılacaksa Play Console'daki **uygulama imzalama anahtarı SHA-1** değeri Firebase'e eklenmeli; yoksa Play'den kurulan oyunda Google girişi çalışmaz. Sürüm notu:
+4. AAB'yi yükle (şikâyet özelliği `main`'e girdikten sonra üretilen dosyayı). Google girişi kullanılacaksa Play Console'daki **uygulama imzalama anahtarı SHA-1** değeri Firebase'e eklenmeli; yoksa Play'den kurulan oyunda Google girişi çalışmaz. Sürüm notu:
    `<tr-TR>İlk test sürümü.</tr-TR>`
 5. Test kullanıcıları: e-posta listesi oluştur, **15-18 kişi** ekle. En az 12 gerekiyor; ayrılan olabilir.
 6. Ülkeleri seç (en az test kullanıcılarının ülkeleri), incelemeye gönder.
@@ -188,6 +188,16 @@ Test boyunca gelen yorumları ve yaptığın düzeltmeleri kısa kısa not et; b
 3. AdMob → Engelleme kontrolleri → en yüksek reklam içerik derecesini **PG** yap ki reklamlar oyunun yaş derecesini aşmasın.
 4. Kimlikleri GitHub'da **Settings → Secrets and variables → Actions → Variables** altına gir: `ADMOB_APP_ID`, `ADMOB_INTER`, `ADMOB_REWARD`. Sonra Android derlemesini yeniden çalıştır, yeni AAB'yi yükle.
 5. Gerçek reklamlar açılınca kendi reklamlarına tıklama; hesabın kapanabilir.
+
+---
+
+## 8b. Şikâyetleri takip etme
+
+Google, şikâyetlerin gerçekten incelenmesini bekler. Haftada en az bir kez bak:
+
+1. Firebase konsolu → Firestore Database → `reports`. `n` şikâyet edilen ad, `r` sebep, `u` şikâyet edilen oyuncunun kimliği. `ph` doluysa kopyalayıp tarayıcının adres çubuğuna yapıştır, fotoğraf açılır.
+2. Şikâyet haklıysa `bans` koleksiyonuna, belge kimliği o `u` değeri olan boş bir belge ekle. Yasağı kaldırmak için belgeyi sil.
+3. Uygunsuz ad sıralamada görünüyorsa `players`, `weeks/{hafta}/p` ve `tp` içindeki aynı kimlikli belgeyi sil.
 
 ---
 
