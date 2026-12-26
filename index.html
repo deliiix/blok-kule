@@ -1338,7 +1338,7 @@ function wipeLocal(){tourRemind('');
  Object.assign(S,{sound:true,music:true,vib:true,hq:true,turn:0,name:'',av:'m',photo:'',stack:true,lang:'',guest:'Misafir'+(1000+Math.floor(Math.random()*9000))});save();
  wipeT=0;LANG=LANG0;relang();applyQuality();toast(t('wiped'))};
 // ---------- optional account: Google or email. A guest keeps the points, because the guest user itself is linked ----------
-const GID=(window.__FBH||{}).gid||'';   // OAuth web client id from the Firebase console (public); empty = no Google button
+const GID=window.__FBH?__FBH.gid||'':'174475487180-4lo13cmoipioddppdb3481bvfj6rtuq9.apps.googleusercontent.com';   // OAuth web client id from the Firebase console (public)
 let accMode='',accNew=null,accBusy=false,accGen=0;   // '' | 'ask' (guest points will go) | 'del' | 'all' (delete everything)
 const accApi=(m,b)=>fbPost(FB.auth+`/v1/accounts:${m}?key=${FB.key}`,b,false,{'x-firebase-locale':LANG});
 const accNat=()=>!!(window.KulegoNative&&KulegoNative.googleSignIn);
