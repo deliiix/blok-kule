@@ -1,0 +1,37 @@
+Retire un bloc doucement, pose-le au sommet de la tour et garde l’équilibre. Celui qui fait tomber la tour perd !
+
+Kulego est un jeu de tour de blocs en 3D avec une vraie physique. Chaque bloc réagit différemment : certains sont libres et glissent facilement, d’autres sont coincés et font trembler toute la tour. Tourne la tour, trouve le bon bloc et garde la main sûre.
+
+SOLO
+• Trois niveaux : Facile, Moyen, Difficile
+• Bats ton record et vois combien de blocs tu peux retirer
+• Fonctionne sans connexion internet
+
+ENTRE AMIS
+• Jouez chacun votre tour sur un seul téléphone
+• Ou crée un salon, partage le code à 4 chiffres et jouez en ligne
+• La série se joue en 2 manches gagnantes
+
+EN LIGNE
+• Affronte un adversaire au hasard ; si personne n’est trouvé, tu joues contre le bot
+• Gagne des séries, marque des points et grimpe au classement de la semaine et général
+• Classements par pays et mondial
+
+TOURNOI HEBDOMADAIRE
+• Inscriptions toute la semaine, début le samedi (20 h, heure de Turquie)
+• Élimination directe, jusqu’à 64 joueurs
+• Rappel facultatif avant le début
+
+MODE PÉNALITÉS
+• Certains blocs cachent une pénalité ou un bonus
+• Passe ton tour, perds la moitié de ton temps ou gagne du temps en plus
+
+À TA FAÇON
+• Pose le bloc sur la tour ou jette-le dans la boîte
+• Choisis un avatar ou utilise ta propre photo
+• Réglages du son, de la musique, des vibrations et des graphismes
+• Français, anglais, turc, allemand, espagnol et arabe
+
+Aucune inscription nécessaire. Le jeu contient des publicités : celles en plein écran s’affichent seulement après la fin d’une partie. En mode Pénalités, tu peux choisir de regarder une publicité avec récompense pour annuler une pénalité.
+
+Le jeu en ligne, les classements et les tournois nécessitent internet.

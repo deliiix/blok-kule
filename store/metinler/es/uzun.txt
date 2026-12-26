@@ -1,0 +1,37 @@
+Saca un bloque despacio, colócalo en lo alto de la torre y mantén el equilibrio. ¡Quien tire la torre pierde!
+
+Kulego es un juego de torre de bloques en 3D con física real. Cada bloque se comporta de forma distinta: algunos están sueltos y salen con facilidad, otros están atascados y sacuden toda la torre. Gira la torre, encuentra el bloque adecuado y mantén el pulso firme.
+
+UN JUGADOR
+• Tres niveles: Fácil, Medio y Difícil
+• Supera tu récord y descubre cuántos bloques puedes sacar
+• Funciona sin conexión a internet
+
+CON AMIGOS
+• Jugad por turnos en un solo teléfono
+• O crea una sala, comparte el código de 4 cifras y jugad en línea
+• La serie se gana al mejor de 3
+
+EN LÍNEA
+• Juega contra un rival al azar; si no aparece nadie, juegas contra el bot
+• Gana series, suma puntos y sube en la clasificación semanal y general
+• Clasificación por país y mundial
+
+TORNEO SEMANAL
+• Inscripción abierta toda la semana, empieza el sábado (20:00, hora de Turquía)
+• Eliminatorias con hasta 64 jugadores
+• Recordatorio opcional antes del inicio
+
+MODO CASTIGO
+• Algunos bloques esconden un castigo o un bonus
+• Pierde un turno, juega con la mitad del tiempo o gana tiempo extra
+
+A TU MANERA
+• Pon el bloque arriba de la torre o échalo a la caja
+• Elige un avatar o usa tu propia foto
+• Ajustes de sonido, música, vibración y gráficos
+• Español, inglés, turco, alemán, francés y árabe
+
+No hace falta registrarse. El juego contiene anuncios: los de pantalla completa solo aparecen al terminar una partida. En el modo Castigo puedes ver, si quieres, un anuncio con recompensa para quitar un castigo.
+
+El juego en línea, las clasificaciones y los torneos necesitan internet.
